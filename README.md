@@ -2,7 +2,7 @@
 
 Multi-tenant ingestion platform for RAG: upload documents, then validate, extract, analyze, chunk, embed and index them in Qdrant. Requirements: [`PRD.md`](PRD.md). Plan and progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md). Decisions: [`docs/decisions/`](docs/decisions/).
 
-> **Status:** early development (Milestone 2 of 12). Not production-ready. Authentication is not implemented yet.
+> **Status:** early development (Milestone 3 of 12). Not production-ready. Authentication is a **local development implementation** (email + password, JWT); production needs an OIDC provider. See [ADR-0005](docs/decisions/0005-authentication-and-tenancy.md).
 
 ## Prerequisites
 
@@ -20,6 +20,22 @@ curl http://localhost:8000/api/v1/health/ready
 
 API docs (OpenAPI): <http://localhost:8000/api/v1/docs>
 
+### Create demo tenants and users
+
+```bash
+# Creates tenants acme and globex, each with admin@<tenant>.example (tenant_admin)
+# and user@<tenant>.example (tenant_user). Password: DEMO_USER_PASSWORD from .env.
+docker compose run --rm -e DEMO_USER_PASSWORD api python -m app.cli seed-demo
+
+# Log in and call an authenticated endpoint
+TOKEN=$(curl -s -X POST http://localhost:8000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"user@acme.example\",\"password\":\"$DEMO_USER_PASSWORD\"}" | jq -r .access_token)
+curl -s http://localhost:8000/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
+```
+
+Other admin commands: `python -m app.cli create-tenant <name>` and `python -m app.cli create-user --tenant <name> --email <email> --role tenant_user|tenant_admin|platform_admin` (password from `USER_PASSWORD` or a prompt).
+
 ## Backend development
 
 ```bash
@@ -34,7 +50,10 @@ uv run alembic revision --autogenerate -m "describe change"   # new migration (r
 
 ```bash
 cd backend
-uv run pytest                             # unit tests; integration tests skip without services
+uv run pytest                             # unit tests (in-memory SQLite); integration tests skip without services
+
+# Run the whole suite against Postgres instead of SQLite:
+TEST_DATABASE_URL=postgresql+psycopg://ingestion:<password>@localhost:5432/ingestion_test uv run pytest
 uv run ruff format --check . && uv run ruff check .
 uv run mypy
 

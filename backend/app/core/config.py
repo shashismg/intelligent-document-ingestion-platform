@@ -39,8 +39,27 @@ class Settings(BaseSettings):
     database_echo: bool = False
     database_connect_timeout_s: int = Field(default=3, ge=1, le=60)
 
+    # --- Authentication (local development implementation, ADR-0005) ---
+    # Required. Generate with: python -c "import secrets; print(secrets.token_urlsafe(48))"
+    jwt_secret_key: SecretStr | None = None
+    jwt_algorithm: str = "HS256"
+    jwt_issuer: str = "document-ingestion-platform"
+    jwt_audience: str = "document-ingestion-portal"
+    access_token_ttl_minutes: int = Field(default=30, ge=1, le=24 * 60)
+
     # Comma-separated origins allowed to call the API from a browser (the portal).
     cors_allowed_origins: str = "http://localhost:5173"
+
+    def require_jwt_secret(self) -> str:
+        """Return the signing key, refusing to run with a missing or weak one."""
+        if self.jwt_secret_key is None:
+            raise RuntimeError("JWT_SECRET_KEY is not set")
+        secret = self.jwt_secret_key.get_secret_value()
+        if len(secret) < 32:
+            raise RuntimeError("JWT_SECRET_KEY must be at least 32 characters")
+        if self.environment == Environment.PRODUCTION and secret.startswith("change-me"):
+            raise RuntimeError("JWT_SECRET_KEY still has the placeholder value")
+        return secret
 
     @property
     def cors_origins(self) -> list[str]:

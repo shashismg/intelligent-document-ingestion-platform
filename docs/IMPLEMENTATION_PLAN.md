@@ -1,6 +1,6 @@
 # Implementation Plan — Intelligent Document Ingestion Platform (MVP)
 
-Status: **Milestone 2 done (2026-12-11), pending verification against Postgres. Next: Milestone 3**
+Status: **Milestone 3 done (2026-12-11). Next: Milestone 4.** Git: one branch per milestone (`milestone/NN-name`), merged into `main` with `--no-ff`.
 Source of truth for requirements: [`PRD.md`](../PRD.md). Engineering rules: [`CLAUDE.md`](../CLAUDE.md).
 Decisions: [`docs/decisions/`](decisions/).
 
@@ -201,4 +201,5 @@ I **cannot** verify here: Alembic against real Postgres, Celery with Redis, MinI
 |---|---|---|
 | 1 | Done (approved 2026-12-11) | Plan + ADR-0001…0006. Owner decisions: install container runtime; Docling primary (ADR-0003 revised); minimal UI at M4 |
 | 2 | Done, partially verified | FastAPI app factory, settings (secrets as `SecretStr`), JSON logging with correlation context, request-ID middleware, sanitized error envelope, liveness + readiness (DB), 7 ORM models, Alembic migration `0001`, Dockerfile, compose (postgres, redis, qdrant, migrate, api), `.env.example`. 21 unit tests pass; ruff + mypy --strict clean. **Not yet verified:** migration applied to real Postgres + drift check (`tests/integration/test_migrations_pg.py`, skipped: no Docker); `docker compose up` build. MinIO moved to M4 and the worker service to M5, when they are first used. |
-| 3–12 | Not started | |
+| 3 | Done | argon2id hashing, JWT access tokens (`sub` only; fixed algorithm list; iss/aud/exp/typ required), `POST /auth/login`, `GET /auth/me`, async `get_current_principal` that reloads user and tenant on **every** request (disabled users/suspended tenants rejected at once) and binds `tenant_id`/`user_id` to the log context, `require_roles`, `scope_to_tenant` query helper, admin CLI (`create-tenant`, `create-user`, `seed-demo`; passwords never on the command line). Equal-timing login failures with one generic message; no email or password in logs. 63 tests pass (SQLite in-memory; the same suite runs on Postgres with `TEST_DATABASE_URL`); ruff + mypy clean. **Gaps:** no login rate limiting or lockout (production: put it at the gateway/IdP); no refresh tokens; Postgres run still pending a container runtime. |
+| 4–12 | Not started | |
