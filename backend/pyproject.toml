@@ -1,0 +1,52 @@
+[project]
+name = "ingestion-backend"
+version = "0.1.0"
+description = "Multi-tenant document ingestion platform for RAG: API and worker."
+requires-python = ">=3.12,<3.13"
+# Ranges are bounded to the tested major/minor line; uv.lock pins exact versions.
+dependencies = [
+    "alembic>=1.20,<2",
+    "fastapi>=0.167,<0.168",
+    "psycopg[binary]>=3.3,<4",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.6,<3",
+    "sqlalchemy>=2.1,<2.2",
+    "uvicorn[standard]>=0.56,<0.57",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29,<0.30",
+    "mypy>=2.4,<3",
+    "pytest>=9.2,<10",
+    "ruff>=0.17,<0.18",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PTH", "N"]
+ignore = ["B008"]  # FastAPI's Depends() in argument defaults is idiomatic
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+"alembic/**" = ["N", "E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
+markers = [
+    "integration: needs running Postgres/Redis/Qdrant/MinIO (docker compose up)",
+    "docling: runs Docling models (slow; worker dependency group)",
+    "e2e: full upload-to-indexed flow against the compose stack",
+]
