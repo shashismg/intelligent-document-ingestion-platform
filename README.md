@@ -2,7 +2,7 @@
 
 Multi-tenant ingestion platform for RAG: upload documents, then validate, extract, analyze, chunk, embed and index them in Qdrant. Requirements: [`PRD.md`](PRD.md). Plan and progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md). Decisions: [`docs/decisions/`](docs/decisions/).
 
-> **Status:** early development (Milestone 3 of 12). Not production-ready. Authentication is a **local development implementation** (email + password, JWT); production needs an OIDC provider. See [ADR-0005](docs/decisions/0005-authentication-and-tenancy.md).
+> **Status:** early development (Milestone 4 of 12). Upload, validation and the portal work. **Processing (extraction, chunking, embedding, indexing) is not implemented yet**, so documents stay at *Uploaded*. Not production-ready. Authentication is a **local development implementation** (email + password, JWT); production needs an OIDC provider. See [ADR-0005](docs/decisions/0005-authentication-and-tenancy.md).
 
 ## Prerequisites
 
@@ -14,11 +14,15 @@ Multi-tenant ingestion platform for RAG: upload documents, then validate, extrac
 
 ```bash
 cp .env.example .env          # then replace the placeholder passwords
-docker compose up --build -d  # postgres, redis, qdrant, migrations, api
+docker compose up --build -d  # postgres, redis, qdrant, minio, migrations, api, frontend
 curl http://localhost:8000/api/v1/health/ready
 ```
 
-API docs (OpenAPI): <http://localhost:8000/api/v1/docs>
+| URL | What |
+|---|---|
+| <http://localhost:8080> | Portal |
+| <http://localhost:8000/api/v1/docs> | API docs (OpenAPI) |
+| <http://localhost:9001> | MinIO console (local object storage) |
 
 ### Create demo tenants and users
 
@@ -41,10 +45,26 @@ Other admin commands: `python -m app.cli create-tenant <name>` and `python -m ap
 ```bash
 cd backend
 uv sync                                   # create .venv with dev tools
-uv run uvicorn app.main:app --reload      # needs DATABASE_URL reachable (see .env.example)
+uv run uvicorn app.main:create_app --factory --reload     # needs DATABASE_URL reachable (see .env.example)
 uv run alembic upgrade head               # apply migrations
 uv run alembic revision --autogenerate -m "describe change"   # new migration (review it!)
 ```
+
+## Portal development
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:5173, proxies /api to http://127.0.0.1:8000
+npm test             # Vitest + Testing Library
+npm run typecheck && npm run lint && npm run build
+```
+
+The portal keeps the access token in memory only (ADR-0005), so reloading the page signs you out.
+
+## Supported files and upload rules
+
+PDF, DOCX, PPTX, XLSX, CSV, TXT and Markdown, up to 50 MB each and 10 files per upload (configurable). The **content** decides the type: the extension must match it, and the browser's MIME type is ignored. Rejected with a clear message: mismatched extension and content, legacy Office (.doc/.xls/.ppt), macro-enabled or encrypted documents, ZIP archives and ZIP bombs, images and executables, inconsistent CSVs, empty files. Uploading the same file twice (same user) returns the existing document. Try the files in [`sample_documents/`](sample_documents/).
 
 ### Tests and checks
 

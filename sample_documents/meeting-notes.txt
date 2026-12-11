@@ -1,0 +1,11 @@
+Weekly planning meeting (fictional sample)
+
+Attendees: Product, Engineering, Support
+
+Decisions:
+- Ship the onboarding checklist in the next release.
+- Move the reporting dashboard to the following sprint.
+
+Action items:
+- Engineering to estimate the export feature.
+- Support to collect the top five customer questions.

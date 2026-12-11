@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 from app import cli
@@ -68,3 +69,19 @@ def test_create_user_refuses_email_in_other_tenant(
     monkeypatch.setenv("USER_PASSWORD", "another-long-password")
     with pytest.raises(SystemExit, match="another tenant"):
         cli.main(["create-user", "--tenant", "globex", "--email", "ALICE@acme.example"])
+
+
+def test_init_storage_local(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("STORAGE_BACKEND", "local")
+    monkeypatch.setenv("LOCAL_STORAGE_PATH", str(tmp_path / "objects"))
+    get_settings.cache_clear()
+    try:
+        assert cli.main(["init-storage"]) == 0
+    finally:
+        get_settings.cache_clear()
+    assert (tmp_path / "objects").is_dir()
+    assert "ready" in capsys.readouterr().out

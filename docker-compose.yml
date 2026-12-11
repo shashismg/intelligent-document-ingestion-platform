@@ -1,6 +1,5 @@
 # Local development stack. Not a production deployment.
-# Services are bound to 127.0.0.1 only. Object storage (MinIO) is added in Milestone 4
-# and the Celery worker in Milestone 5.
+# Services are bound to 127.0.0.1 only. The Celery worker is added in Milestone 5.
 name: ingestion
 
 x-backend-env: &backend-env
@@ -8,9 +7,16 @@ x-backend-env: &backend-env
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   LOG_FORMAT: ${LOG_FORMAT:-json}
   DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:8080}
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set in .env}
   ACCESS_TOKEN_TTL_MINUTES: ${ACCESS_TOKEN_TTL_MINUTES:-30}
+  STORAGE_BACKEND: s3
+  S3_ENDPOINT_URL: http://minio:9000
+  S3_BUCKET: ${S3_BUCKET:-ingestion-originals}
+  S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?set in .env}
+  S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?set in .env}
+  MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-52428800}
+  MAX_FILES_PER_UPLOAD: ${MAX_FILES_PER_UPLOAD:-10}
 
 services:
   postgres:
@@ -45,12 +51,30 @@ services:
     ports: ["127.0.0.1:6333:6333"]
     volumes: [qdrantdata:/qdrant/storage]
 
+  # MinIO stopped publishing community images in late 2025; this is the last pinned
+  # release. Local development only. Production uses S3 or another maintained S3 service.
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set in .env}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: apply migrations and create the private bucket.
   migrate:
     build: {context: ./backend, target: api}
     environment: *backend-env
-    command: ["alembic", "upgrade", "head"]
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli init-storage"]
     depends_on:
       postgres: {condition: service_healthy}
+      minio: {condition: service_healthy}
     restart: "no"
 
   api:
@@ -61,8 +85,15 @@ services:
       migrate: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
       qdrant: {condition: service_started}
+      minio: {condition: service_healthy}
+
+  frontend:
+    build: {context: ./frontend}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [api]
 
 volumes:
   pgdata:
   redisdata:
   qdrantdata:
+  miniodata:

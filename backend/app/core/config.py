@@ -21,6 +21,11 @@ class LogFormat(StrEnum):
     CONSOLE = "console"
 
 
+class StorageBackend(StrEnum):
+    LOCAL = "local"  # filesystem directory; development and tests
+    S3 = "s3"  # S3-compatible (MinIO locally, S3 in production)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
@@ -46,6 +51,23 @@ class Settings(BaseSettings):
     jwt_issuer: str = "document-ingestion-platform"
     jwt_audience: str = "document-ingestion-portal"
     access_token_ttl_minutes: int = Field(default=30, ge=1, le=24 * 60)
+
+    # --- Object storage (private; keys are generated, never derived from filenames) ---
+    storage_backend: StorageBackend = StorageBackend.LOCAL
+    local_storage_path: str = ".data/objects"
+    s3_endpoint_url: str | None = None  # e.g. http://minio:9000; None = AWS default
+    s3_region: str = "us-east-1"
+    s3_bucket: str = "ingestion-originals"
+    s3_access_key_id: SecretStr | None = None
+    s3_secret_access_key: SecretStr | None = None
+
+    # --- Upload limits ---
+    max_upload_bytes: int = Field(default=50 * 1024 * 1024, ge=1)
+    max_files_per_upload: int = Field(default=10, ge=1, le=100)
+    # Guards applied before opening any ZIP-based (OOXML) file.
+    zip_max_entries: int = Field(default=10_000, ge=1)
+    zip_max_uncompressed_bytes: int = Field(default=250 * 1024 * 1024, ge=1)
+    zip_max_compression_ratio: int = Field(default=100, ge=1)
 
     # Comma-separated origins allowed to call the API from a browser (the portal).
     cors_allowed_origins: str = "http://localhost:5173"

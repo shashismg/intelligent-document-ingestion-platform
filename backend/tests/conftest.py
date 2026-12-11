@@ -1,5 +1,6 @@
 import os
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 # Set before any app import: tests must never pick up a developer's .env or credentials.
@@ -16,6 +17,7 @@ from app.db.session import get_db_session
 from app.main import create_app
 from app.models import Tenant, User
 from app.models.enums import UserRole
+from app.services.storage import LocalFileStorage
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, event, make_url, text
@@ -90,15 +92,32 @@ def make_user(db: Session) -> Callable[..., User]:
 
 
 @pytest.fixture
-def app(session_factory: sessionmaker[Session]) -> FastAPI:
-    application = create_app(Settings(), readiness_checks=[])
+def storage(tmp_path: Path) -> LocalFileStorage:
+    return LocalFileStorage(tmp_path / "objects")
 
-    def _session() -> Iterator[Session]:
-        with session_factory() as session:
-            yield session
 
-    application.dependency_overrides[get_db_session] = _session
-    return application
+@pytest.fixture
+def app_factory(
+    session_factory: sessionmaker[Session], storage: LocalFileStorage
+) -> Callable[..., FastAPI]:
+    """Build an app with settings overrides (e.g. small upload limits)."""
+
+    def _build(**overrides: Any) -> FastAPI:
+        application = create_app(Settings(**overrides), readiness_checks=[], storage=storage)
+
+        def _session() -> Iterator[Session]:
+            with session_factory() as session:
+                yield session
+
+        application.dependency_overrides[get_db_session] = _session
+        return application
+
+    return _build
+
+
+@pytest.fixture
+def app(app_factory: Callable[..., FastAPI]) -> FastAPI:
+    return app_factory()
 
 
 @pytest.fixture

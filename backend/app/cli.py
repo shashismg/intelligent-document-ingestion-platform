@@ -3,6 +3,7 @@
     python -m app.cli create-tenant acme
     python -m app.cli create-user --tenant acme --email alice@acme.example --role tenant_admin
     python -m app.cli seed-demo          # needs DEMO_USER_PASSWORD
+    python -m app.cli init-storage       # create the private bucket (S3/MinIO) if missing
 
 Passwords are read from a prompt or an environment variable, never from arguments
 (which would leak into shell history and process listings).
@@ -22,6 +23,7 @@ from app.db.session import get_session_factory
 from app.models import Tenant, User
 from app.models.enums import UserRole
 from app.services.auth.service import normalize_email
+from app.services.storage import S3Storage, build_storage
 
 DEMO_USERS = [
     # (tenant, email, role)
@@ -75,7 +77,18 @@ def main(argv: list[str] | None = None) -> int:
     u.add_argument("--email", required=True)
     u.add_argument("--role", choices=[r.value for r in UserRole], default=UserRole.TENANT_USER)
     sub.add_parser("seed-demo", help="demo tenants/users; password from DEMO_USER_PASSWORD")
+    sub.add_parser("init-storage", help="create the private bucket / storage directory")
     args = parser.parse_args(argv)
+
+    if args.command == "init-storage":
+        storage = build_storage(get_settings())
+        if isinstance(storage, S3Storage):
+            created = storage.ensure_bucket()
+            print(f"bucket {storage.bucket}: {'created' if created else 'exists'}")
+        else:
+            storage.check()
+            print("local storage directory ready")
+        return 0
 
     with get_session_factory()() as session:
         if args.command == "create-tenant":
