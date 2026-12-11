@@ -6,7 +6,6 @@ job record) and never accept a tenant ID from request input.
 """
 
 import uuid
-from typing import Any
 
 from sqlalchemy import Select
 
@@ -17,9 +16,7 @@ class UnscopedModelError(TypeError):
     """Raised when scoping is requested for a model that has no tenant_id column."""
 
 
-def scope_to_tenant[T: tuple[Any, ...]](
-    stmt: Select[T], model: type[Base], tenant_id: uuid.UUID
-) -> Select[T]:
+def scope_to_tenant[*Ts](stmt: Select[*Ts], model: type[Base], tenant_id: uuid.UUID) -> Select[*Ts]:
     column = getattr(model, "tenant_id", None)
     if column is None:
         raise UnscopedModelError(f"{model.__name__} is not tenant-scoped")
