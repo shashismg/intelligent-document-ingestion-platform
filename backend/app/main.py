@@ -3,7 +3,7 @@
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health
+from app.api import auth, health
 from app.api.errors import register_exception_handlers
 from app.api.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from app.core.config import Settings, get_settings
@@ -16,6 +16,7 @@ def create_app(
     readiness_checks: list[DependencyCheck] | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
+    settings.require_jwt_secret()  # fail fast on a missing/weak signing key
     configure_logging(settings)
 
     app = FastAPI(
@@ -44,6 +45,7 @@ def create_app(
 
     api = APIRouter(prefix=settings.api_prefix)
     api.include_router(health.router)
+    api.include_router(auth.router)
     app.include_router(api)
     return app
 

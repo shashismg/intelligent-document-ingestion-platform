@@ -6,10 +6,12 @@ requires-python = ">=3.12,<3.13"
 # Ranges are bounded to the tested major/minor line; uv.lock pins exact versions.
 dependencies = [
     "alembic>=1.20,<2",
+    "argon2-cffi>=25.1,<26",
     "fastapi>=0.167,<0.168",
     "psycopg[binary]>=3.3,<4",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.6,<3",
+    "pyjwt>=2.15,<3",
     "sqlalchemy>=2.1,<2.2",
     "uvicorn[standard]>=0.56,<0.57",
 ]
