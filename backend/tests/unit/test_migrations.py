@@ -5,11 +5,12 @@ import io
 from contextlib import redirect_stdout
 from pathlib import Path
 
-import app.models  # noqa: F401
 import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+
+import app.models  # noqa: F401
 from app.db.base import Base
 
 BACKEND = Path(__file__).resolve().parents[2]

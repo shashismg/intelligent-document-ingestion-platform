@@ -2,12 +2,13 @@ import json
 import logging
 
 import pytest
-from app.core.config import Settings
-from app.main import create_app
-from app.services.health import DependencyCheck
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
+
+from app.core.config import Settings
+from app.main import create_app
+from app.services.health import DependencyCheck
 
 
 def _ok() -> None:

@@ -2,14 +2,15 @@
 
 from pathlib import Path
 
-import app.models  # noqa: F401
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from app.db.base import Base
 from sqlalchemy import create_engine, text
+
+import app.models  # noqa: F401
+from app.db.base import Base
 
 BACKEND = Path(__file__).resolve().parents[2]
 

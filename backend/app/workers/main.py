@@ -13,11 +13,13 @@ from celery.signals import setup_logging
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import get_session_factory
+from app.services.embeddings import build_embedding_provider
 from app.services.ingestion.factory import build_stages
 from app.services.ingestion.lifecycle import recover_stale_jobs
 from app.services.ingestion.queue import PROCESS_TASK, CeleryJobQueue
 from app.services.ingestion.runner import PipelineRunner
 from app.services.storage import build_storage
+from app.services.vector_store import build_vector_store
 from app.workers.celery_app import build_celery
 
 celery_app = build_celery(get_settings())
@@ -36,7 +38,12 @@ def get_runner() -> PipelineRunner:
         get_session_factory(),
         CeleryJobQueue(celery_app),
         settings,
-        build_stages(settings, build_storage(settings)),
+        build_stages(
+            settings,
+            build_storage(settings),
+            build_embedding_provider(settings),
+            build_vector_store(settings),
+        ),
         timeout_exceptions=(SoftTimeLimitExceeded,),
     )
 

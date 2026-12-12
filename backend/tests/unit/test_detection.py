@@ -1,10 +1,10 @@
 from pathlib import Path
 
 import pytest
+
 from app.services.detection.detector import ZipLimits, detect
 from app.services.detection.errors import FileRejectedError
 from app.services.detection.formats import DocumentFormat
-
 from tests.fixtures import files
 
 LIMITS = ZipLimits(

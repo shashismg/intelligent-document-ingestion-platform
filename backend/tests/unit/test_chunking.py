@@ -1,12 +1,12 @@
 """Signals, policy selection, chunk boundaries, source metadata and stable IDs."""
 
 import uuid
-from collections.abc import Sequence
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 import pytest
+
 from app.services.analysis import DocumentSignals, analyze
 from app.services.chunking.chunkers import build_chunker
 from app.services.chunking.models import ChunkDraft, PolicyId, chunk_id, to_records
@@ -23,16 +23,7 @@ from app.services.extraction.models import (
     TableData,
 )
 from app.services.extraction.tabular import table_text
-
-
-class WordCounter:
-    """One token per word, so that expected boundaries are easy to see."""
-
-    def __init__(self, max_tokens: int = 510) -> None:
-        self.max_tokens = max_tokens
-
-    def count_many(self, texts: Sequence[str]) -> list[int]:
-        return [max(len(t.split()), -(-len(t) // 40)) for t in texts]
+from tests.conftest import WordCounter
 
 
 def document(builder: ElementBuilder, fmt: F = F.MARKDOWN, **stats: Any) -> NormalizedDocument:

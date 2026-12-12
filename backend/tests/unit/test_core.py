@@ -2,6 +2,7 @@ import json
 import logging
 
 import pytest
+
 from app.core.config import Settings
 from app.core.context import get_log_context, log_context
 from app.core.logging import JsonFormatter

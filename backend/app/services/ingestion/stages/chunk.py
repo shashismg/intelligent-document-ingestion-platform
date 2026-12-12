@@ -6,8 +6,9 @@ from app.models.enums import ProcessingStatus
 from app.services.chunking.chunkers import build_chunker
 from app.services.chunking.models import to_records
 from app.services.chunking.packing import ChunkBuilder
+from app.services.embeddings import EmbeddingError
 from app.services.extraction.base import limit_error
-from app.services.ingestion.errors import PermanentError
+from app.services.ingestion.errors import ConfigurationError, PermanentError
 from app.services.ingestion.pipeline import PipelineContext, StageResult
 
 
@@ -21,7 +22,11 @@ class ChunkStage:
     def run(self, ctx: PipelineContext) -> StageResult:
         if ctx.document is None or ctx.policy is None:
             raise RuntimeError("analysis must run before chunking")
-        drafts = build_chunker(ctx.policy, self.builder()).chunk(ctx.document)
+        try:
+            builder = self.builder()
+        except EmbeddingError as exc:  # the tokenizer comes with the embedding model
+            raise ConfigurationError("EMBEDDING_FAILED") from exc
+        drafts = build_chunker(ctx.policy, builder).chunk(ctx.document)
         if not drafts:
             raise PermanentError("NO_EXTRACTABLE_TEXT")
         if len(drafts) > self.max_chunks:

@@ -11,13 +11,14 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
 from app.core.config import Settings
 from app.db.base import Base
 from app.models import Document, IngestionJob, Tenant, User
 from app.services.ingestion.queue import CeleryJobQueue
 from app.workers.celery_app import build_celery
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
 
 BACKEND = Path(__file__).resolve().parents[2]
 

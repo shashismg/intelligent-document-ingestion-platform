@@ -5,11 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from app.core.config import Settings
 from app.services.detection.formats import DocumentFormat as F
 from app.services.extraction.base import ExtractionSource
 from app.services.ingestion.errors import ConfigurationError, PermanentError
-
 from tests.fixtures import documents, files
 
 MODELS = Path(

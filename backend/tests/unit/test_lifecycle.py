@@ -8,6 +8,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session, sessionmaker
+
 from app.core.config import Settings
 from app.core.time import utcnow
 from app.models import AuditEvent, Document, IngestionJob, User
@@ -25,10 +29,6 @@ from app.services.ingestion.state_machine import (
     transition,
 )
 from app.services.storage import LocalFileStorage
-from fastapi.testclient import TestClient
-from sqlalchemy import select, update
-from sqlalchemy.orm import Session, sessionmaker
-
 from tests.conftest import RecordingQueue
 
 Factory = sessionmaker[Session]

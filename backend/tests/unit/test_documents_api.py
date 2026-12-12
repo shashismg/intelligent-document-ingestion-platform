@@ -3,14 +3,14 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from app.models import AuditEvent, Document, IngestionJob, User
-from app.models.enums import UserRole
-from app.services.storage import LocalFileStorage
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models import AuditEvent, Document, IngestionJob, User
+from app.models.enums import UserRole
+from app.services.storage import LocalFileStorage
 from tests.fixtures import files
 
 LoginFn = Callable[[str], dict[str, str]]

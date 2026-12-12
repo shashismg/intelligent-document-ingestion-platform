@@ -30,7 +30,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM worker-deps AS models
 ARG OCR_LANGUAGES=eng
-ENV OCR_LANGUAGES=${OCR_LANGUAGES} PATH="/opt/venv/bin:$PATH"
+ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+ENV OCR_LANGUAGES=${OCR_LANGUAGES} EMBEDDING_MODEL=${EMBEDDING_MODEL} PATH="/opt/venv/bin:$PATH"
 # Only the files the download needs, so that code changes do not repeat it.
 COPY app/__init__.py app/fetch_models.py ./app/
 COPY app/core/__init__.py app/core/config.py ./app/core/
