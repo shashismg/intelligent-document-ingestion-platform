@@ -8,7 +8,12 @@ type StageState = 'done' | 'current' | 'failed' | 'pending'
  * stage a job is in, not how far through it is.
  */
 export function StageTracker({ stages, job }: { stages: ProcessingStatus[]; job: Job | null }) {
-  const reached = new Map(job?.stages.map((e) => [e.status, e]) ?? [])
+  // Earlier attempts are history: only the current one tells what is done.
+  const reached = new Map(
+    job?.stages
+      .filter((e) => e.attempt === job.attempt || e.status === 'uploaded')
+      .map((e) => [e.status, e]) ?? [],
+  )
   const failed = job?.status === 'failed'
   const current = job?.status
 

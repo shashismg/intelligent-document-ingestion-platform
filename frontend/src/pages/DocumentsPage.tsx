@@ -5,9 +5,11 @@ import { TERMINAL_STATUSES } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { DocumentTable } from '../components/DocumentTable'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { Pager } from '../components/Pager'
 import { UploadPanel } from '../components/UploadPanel'
 
 const POLL_MS = 4000
+const PAGE_SIZE = 25
 
 export function DocumentsPage() {
   const { session, handleAuthError } = useAuth()
@@ -15,15 +17,16 @@ export function DocumentsPage() {
   const [policy, setPolicy] = useState<UploadPolicy | null>(null)
   const [docs, setDocs] = useState<DocumentList | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const [offset, setOffset] = useState(0)
 
   const load = useCallback(async () => {
     try {
-      setDocs(await api.listDocuments(token))
+      setDocs(await api.listDocuments(token, PAGE_SIZE, offset))
       setError(null)
     } catch (err) {
       if (!handleAuthError(err)) setError(err)
     }
-  }, [token, handleAuthError])
+  }, [token, offset, handleAuthError])
 
   useEffect(() => {
     api.uploadPolicy(token).then(setPolicy, (err: unknown) => {
@@ -54,6 +57,7 @@ export function DocumentsPage() {
         </div>
         <ErrorMessage error={error} />
         {docs ? <DocumentTable documents={docs.items} /> : !error && <p className="muted">Loading…</p>}
+        {docs && <Pager total={docs.total} limit={PAGE_SIZE} offset={offset} onChange={setOffset} />}
         {active && <p className="muted small">Status updates automatically while documents are processing.</p>}
       </section>
     </>

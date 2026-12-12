@@ -1,4 +1,4 @@
-import type { ProcessingStatus } from '../api/types'
+import type { ChunkSource, ProcessingStatus } from '../api/types'
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -20,6 +20,20 @@ export function formatDateTime(iso: string): string {
 export function formatDuration(ms: number | null): string {
   if (ms === null) return ''
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`
+}
+
+/** "Pages 2–3", "Slide 4", "Sheet Costs, rows 5–20" */
+export function formatSource(s: ChunkSource, format?: string | null): string {
+  const range = (name: string, from?: number, to?: number) =>
+    from === undefined ? '' : to === undefined || to === from ? `${name} ${from}` : `${name}s ${from}–${to}`
+  const parts = [
+    range('page', s.page_start, s.page_end),
+    s.slide === undefined ? '' : `slide ${s.slide}`,
+    s.sheet ? `sheet ${s.sheet}` : '',
+    range(format === 'txt' || format === 'markdown' ? 'line' : 'row', s.row_start, s.row_end),
+  ].filter(Boolean)
+  const text = parts.join(', ')
+  return text && text[0]!.toUpperCase() + text.slice(1)
 }
 
 export const STATUS_LABELS: Record<ProcessingStatus, string> = {
