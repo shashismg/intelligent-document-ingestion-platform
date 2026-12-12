@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, File, Query, Request, UploadFile, status
+from fastapi import APIRouter, File, Query, Request, Response, UploadFile, status
 
 from app.api.deps import CurrentPrincipal, DbSession
 from app.api.jobs import job_out
@@ -10,6 +10,8 @@ from app.core.errors import AppError
 from app.models import Document
 from app.models.enums import ProcessingStatus
 from app.schemas.documents import (
+    ChunkListResponse,
+    ChunkOut,
     DocumentDetail,
     DocumentListResponse,
     DocumentSummary,
@@ -22,6 +24,7 @@ from app.schemas.documents import (
 from app.services.detection.formats import EXTENSIONS, DocumentFormat
 from app.services.ingestion import documents as repo
 from app.services.ingestion import lifecycle
+from app.services.ingestion.deletion import delete_document as delete_everywhere
 from app.services.ingestion.upload import handle_upload
 from app.services.storage import ObjectStorage
 
@@ -152,6 +155,45 @@ def get_document(
         chunk_count=doc.chunk_count,
         job=job_out(session, job, request.app.state.settings) if job else None,
     )
+
+
+@router.get("/documents/{document_id}/chunks", response_model=ChunkListResponse)
+def list_chunks(
+    document_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    session: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> ChunkListResponse:
+    """The indexed chunks of a completed document, in document order."""
+    chunks, total = repo.list_chunks(session, principal, document_id, limit=limit, offset=offset)
+    return ChunkListResponse(
+        items=[
+            ChunkOut(
+                id=c.id,
+                index=c.chunk_index,
+                text=c.text,
+                token_count=c.token_count,
+                source=c.source_location,
+                strategy=c.strategy,
+                policy_version=c.policy_version,
+            )
+            for c in chunks
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.delete("/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(
+    request: Request, document_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
+) -> Response:
+    """Delete the document, its stored file, chunks and vectors. Cannot be undone."""
+    state = request.app.state
+    delete_everywhere(session, state.storage, state.vector_store, principal, document_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

@@ -10,9 +10,9 @@ import uuid
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, PermissionDeniedError
 from app.db.scoping import scope_to_tenant
-from app.models import Document, IngestionJob, JobStageEvent
+from app.models import Chunk, Document, IngestionJob, JobStageEvent
 from app.models.enums import UserRole
 from app.services.auth.principal import Principal
 
@@ -45,6 +45,21 @@ def get_document(session: Session, principal: Principal, document_id: uuid.UUID)
     if doc is None:
         raise NotFoundError("Document not found.")
     return doc
+
+
+def list_chunks(
+    session: Session, principal: Principal, document_id: uuid.UUID, *, limit: int, offset: int
+) -> tuple[list[Chunk], int]:
+    """Chunks contain document text, which platform administrators may not read."""
+    if principal.role == UserRole.PLATFORM_ADMIN:
+        raise PermissionDeniedError("Platform administrators cannot read document content.")
+    doc = get_document(session, principal, document_id)
+    base = scope_to_tenant(select(Chunk), Chunk, principal.tenant_id).where(
+        Chunk.document_id == doc.id
+    )
+    total = session.scalar(select(func.count()).select_from(base.subquery())) or 0
+    rows = session.scalars(base.order_by(Chunk.chunk_index).limit(limit).offset(offset)).all()
+    return list(rows), total
 
 
 def get_job_for_document(session: Session, document: Document) -> IngestionJob | None:
