@@ -124,6 +124,9 @@ class RecordingQueue:
     def depth(self) -> int | None:
         return len(self.jobs)
 
+    def workers_online(self) -> int | None:
+        return None if self.broken else 1
+
 
 @pytest.fixture
 def queue() -> RecordingQueue:

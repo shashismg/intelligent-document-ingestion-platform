@@ -6,7 +6,7 @@ Run with: uvicorn app.main:create_app --factory
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, documents, health, jobs
+from app.api import auth, documents, health, jobs, metrics
 from app.api.errors import register_exception_handlers
 from app.api.middleware import (
     REQUEST_ID_HEADER,
@@ -77,5 +77,6 @@ def create_app(
     api.include_router(auth.router)
     api.include_router(documents.router)
     api.include_router(jobs.router)
+    api.include_router(metrics.router)
     app.include_router(api)
     return app

@@ -75,7 +75,8 @@ describe('UploadPanel', () => {
 
 describe('StageTracker', () => {
   const job = (status: Job['status'], current: string, reached: Job['status'][]): Job => ({
-    id: 'j', status, current_stage: current, attempt: 1, retry_count: 0, retryable: false,
+    id: 'j', document_id: 'd', status, current_stage: current, attempt: 1, retry_count: 0, retryable: false,
+    manual_retry_count: 0, can_retry: false, can_cancel: false, error: null,
     created_at: '2026-01-01T00:00:00Z', started_at: null, completed_at: null,
     stages: reached.map((s) => ({ status: s, occurred_at: '2026-01-01T00:00:00Z', duration_ms: 5, attempt: 1 })),
   })
@@ -92,5 +93,15 @@ describe('StageTracker', () => {
     expect(items[2]).toHaveTextContent('failed')
     expect(items[3]).toHaveTextContent('not started')
     expect(document.body.textContent).not.toMatch(/%/)
+  })
+
+  it('ignores stages of earlier attempts after a retry', () => {
+    const retried = job('queued', 'queued', ['uploaded', 'queued', 'extracting'])
+    retried.attempt = 2
+    retried.stages.push({ status: 'queued', occurred_at: '2026-01-01T00:01:00Z', duration_ms: null, attempt: 2 })
+    render(<StageTracker stages={['uploaded', 'queued', 'extracting', 'completed']} job={retried} />)
+    const items = screen.getAllByRole('listitem')
+    expect(items[1]).toHaveTextContent('in progress')
+    expect(items[2]).toHaveTextContent('not started')
   })
 })

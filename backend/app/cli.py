@@ -3,7 +3,7 @@
     python -m app.cli create-tenant acme
     python -m app.cli create-user --tenant acme --email alice@acme.example --role tenant_admin
     python -m app.cli seed-demo          # needs DEMO_USER_PASSWORD
-    python -m app.cli init-storage       # create the private bucket (S3/MinIO) if missing
+    python -m app.cli init-storage       # create the private bucket (S3) if missing
 
 Passwords are read from a prompt or an environment variable, never from arguments
 (which would leak into shell history and process listings).
@@ -31,6 +31,7 @@ DEMO_USERS = [
     ("acme", "user@acme.example", UserRole.TENANT_USER),
     ("globex", "admin@globex.example", UserRole.TENANT_ADMIN),
     ("globex", "user@globex.example", UserRole.TENANT_USER),
+    ("platform", "ops@platform.example", UserRole.PLATFORM_ADMIN),
 ]
 
 

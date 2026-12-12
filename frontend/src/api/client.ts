@@ -1,7 +1,10 @@
 import type {
+  ChunkList,
   DocumentDetail,
   DocumentList,
+  Job,
   Me,
+  Metrics,
   TokenResponse,
   UploadPolicy,
   UploadResponse,
@@ -68,6 +71,15 @@ export const api = {
   },
   getDocument: (token: string, id: string) =>
     request<DocumentDetail>(`/documents/${encodeURIComponent(id)}`, token),
+  listChunks: (token: string, id: string, limit: number, offset: number) =>
+    request<ChunkList>(`/documents/${encodeURIComponent(id)}/chunks?limit=${limit}&offset=${offset}`, token),
+  retryDocument: (token: string, id: string) =>
+    request<Job>(`/documents/${encodeURIComponent(id)}/retry`, token, { method: 'POST' }),
+  cancelDocument: (token: string, id: string) =>
+    request<Job>(`/documents/${encodeURIComponent(id)}/cancel`, token, { method: 'POST' }),
+  deleteDocument: (token: string, id: string) =>
+    request<null>(`/documents/${encodeURIComponent(id)}`, token, { method: 'DELETE' }),
+  metrics: (token: string, days: number) => request<Metrics>(`/metrics?days=${days}`, token),
 }
 
 export interface UploadProgress {

@@ -19,6 +19,9 @@ class JobQueue(Protocol):
     def depth(self) -> int | None:
         """Waiting messages, or None when the broker cannot tell."""
 
+    def workers_online(self) -> int | None:
+        """Workers that answer right now, or None when the broker cannot be asked."""
+
 
 class CeleryJobQueue:
     """Publishes by task name, so the API never imports worker code."""
@@ -48,5 +51,13 @@ class CeleryJobQueue:
                 conn.ensure_connection(max_retries=1, timeout=2)
                 name = self.app.conf.task_default_queue
                 return int(conn.default_channel.queue_declare(name, passive=True).message_count)
+        except Exception:
+            return None
+
+    def workers_online(self) -> int | None:
+        try:
+            with self.app.connection_for_write(connect_timeout=2) as conn:
+                conn.ensure_connection(max_retries=1, timeout=2)
+                return len(self.app.control.ping(timeout=1, connection=conn))
         except Exception:
             return None

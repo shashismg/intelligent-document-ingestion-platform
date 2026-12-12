@@ -71,6 +71,7 @@ class PlainTextExtractor:
 
 _ATX = re.compile(r"^ {0,3}(#{1,6})(?:\s+(.*?))?(?:\s+#+)?\s*$")
 _SETEXT = re.compile(r"^ {0,3}(=+|-+)\s*$")
+_BREAK = re.compile(r"^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 _LIST = re.compile(r"^\s*(?:[-*+]|\d{1,9}[.)])\s+(.*)$")
 # Longer lines are never markup. Skipping them keeps hostile input away from the regexes.
@@ -132,6 +133,8 @@ class MarkdownExtractor:
                 text = " ".join(paragraph)
                 paragraph.clear()
                 builder.heading(text, 1 if setext[1][0] == "=" else 2, loc(para_start, i))
+            elif _BREAK.match(line):  # a horizontal rule has no content
+                flush()
             elif (
                 "|" in line
                 and "-" in following

@@ -158,6 +158,17 @@ def test_markdown_structure(tmp_path: Path) -> None:
     assert (table.source.row_start, table.table.first_data_row) == (17, 19)
 
 
+def test_markdown_horizontal_rules_are_not_text(tmp_path: Path) -> None:
+    data = b"One\n\n---\n\nTwo\n* * *\n___\n- item\n\nTitle\n---\n"
+    doc = extract(MarkdownExtractor(), F.MARKDOWN, data, tmp_path)
+    assert shape(doc) == [
+        ("paragraph", "One"),
+        ("paragraph", "Two"),
+        ("list_item", "item"),
+        ("heading", "Title"),
+    ]
+
+
 @pytest.mark.parametrize(
     "line",
     [b"|" + b" " * 300_000 + b"x", b"# " + b" #" * 150_000 + b"x", b"-" * 300_000 + b"x"],

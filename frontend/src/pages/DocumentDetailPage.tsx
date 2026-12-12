@@ -1,27 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
 import { api } from '../api/client'
 import type { DocumentDetail } from '../api/types'
 import { TERMINAL_STATUSES } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { ChunkList } from '../components/ChunkList'
+import { DocumentActions } from '../components/DocumentActions'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { Field } from '../components/Field'
+import { ProcessingSummary } from '../components/ProcessingSummary'
 import { StageTracker } from '../components/StageTracker'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatBytes, formatDateTime } from '../lib/format'
 import { links } from '../lib/router'
 
 const POLL_MS = 3000
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt>{label}</dt>
-      <dd>{children ?? '—'}</dd>
-    </>
-  )
-}
-
-const notYet = <span className="muted">Not available yet</span>
 
 export function DocumentDetailPage({ id }: { id: string }) {
   const { session, handleAuthError } = useAuth()
@@ -64,6 +56,7 @@ export function DocumentDetailPage({ id }: { id: string }) {
               <h2 id="doc-heading" className="break">{doc.filename}</h2>
               <StatusBadge status={doc.status} />
             </div>
+            <DocumentActions doc={doc} onChanged={load} />
             {doc.error && (
               <div className="alert alert-error" role="alert">
                 <strong>{doc.error.stage ? `Failed during ${doc.error.stage}: ` : 'Failed: '}</strong>
@@ -95,31 +88,12 @@ export function DocumentDetailPage({ id }: { id: string }) {
                 {doc.job.retry_count > 0 && ` · ${doc.job.retry_count} automatic retries`}
               </p>
             )}
-            {doc.status === 'uploaded' && (
-              <p className="alert alert-info">
-                Stored and waiting for processing. (The processing worker is added in a later
-                milestone, so documents currently stay at this stage.)
-              </p>
-            )}
           </section>
 
-          <section className="card" aria-labelledby="summary-heading">
-            <h3 id="summary-heading">Processing summary</h3>
-            <dl className="fields">
-              <Field label="Extractor">
-                {doc.extractor_name ? `${doc.extractor_name} ${doc.extractor_version ?? ''}` : notYet}
-              </Field>
-              <Field label="Chunking strategy">
-                {doc.chunking_strategy
-                  ? `${doc.chunking_strategy} (policy ${doc.chunking_policy_version ?? '?'})`
-                  : notYet}
-              </Field>
-              <Field label="Chunks">{doc.chunk_count ?? notYet}</Field>
-              <Field label="Embedding model">
-                {doc.embedding_model ? `${doc.embedding_provider} / ${doc.embedding_model}` : notYet}
-              </Field>
-            </dl>
-          </section>
+          <ProcessingSummary doc={doc} />
+          {doc.status === 'completed' && session?.me.role !== 'platform_admin' && (
+            <ChunkList documentId={doc.id} format={doc.detected_format} />
+          )}
         </>
       )}
     </>
