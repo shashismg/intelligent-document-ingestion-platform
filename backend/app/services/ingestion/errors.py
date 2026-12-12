@@ -20,6 +20,12 @@ MESSAGES: dict[str, str] = {
     "STORAGE_UNAVAILABLE": "File storage is temporarily unavailable.",
     "DATABASE_UNAVAILABLE": "The service database is temporarily unavailable.",
     "QUEUE_UNAVAILABLE": "The document was stored but could not be queued. Retry in a moment.",
+    "EMBEDDING_UNAVAILABLE": "The embedding service is temporarily unavailable.",
+    "EMBEDDING_FAILED": "The search index entries could not be computed.",
+    "EMBEDDING_DIMENSION_MISMATCH": "The embedding model does not match the search index. An "
+    "administrator needs to check the configuration.",
+    "VECTOR_STORE_UNAVAILABLE": "The search index is temporarily unavailable.",
+    "VECTOR_STORE_ERROR": "The search index refused the document.",
     "PROCESSING_TIMEOUT": "Processing took too long and was stopped.",
     "WORKER_LOST": "Processing was interrupted repeatedly and was stopped.",
     "PIPELINE_INCOMPLETE": "Processing is not fully configured on this server.",

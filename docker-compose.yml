@@ -11,6 +11,7 @@ x-backend-env: &backend-env
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set in .env}
   ACCESS_TOKEN_TTL_MINUTES: ${ACCESS_TOKEN_TTL_MINUTES:-30}
   BROKER_URL: redis://redis:6379/0
+  QDRANT_URL: http://qdrant:6333
   STORAGE_BACKEND: s3
   S3_ENDPOINT_URL: http://object-storage:8333
   S3_BUCKET: ${S3_BUCKET:-ingestion-originals}
@@ -95,11 +96,19 @@ services:
     build:
       context: ./backend
       target: worker
-      args: {OCR_LANGUAGES: "${OCR_LANGUAGES:-eng}"}
+      args:
+        OCR_LANGUAGES: ${OCR_LANGUAGES:-eng}
+        EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
     environment:
       <<: *backend-env
       OCR_LANGUAGES: ${OCR_LANGUAGES:-eng}
       OCR_ENABLED: ${OCR_ENABLED:-true}
+      CHUNK_TARGET_TOKENS: ${CHUNK_TARGET_TOKENS:-400}
+      CHUNK_OVERLAP_TOKENS: ${CHUNK_OVERLAP_TOKENS:-50}
+      CHUNKING_POLICY_OVERRIDES: ${CHUNKING_POLICY_OVERRIDES:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-fastembed}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-32}
       MAX_PDF_PAGES: ${MAX_PDF_PAGES:-500}
       MAX_OCR_PAGES: ${MAX_OCR_PAGES:-50}
       MAX_TABLE_CELLS: ${MAX_TABLE_CELLS:-200000}

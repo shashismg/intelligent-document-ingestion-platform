@@ -18,6 +18,7 @@ from app.core.logging import configure_logging
 from app.services.health import DependencyCheck, default_checks
 from app.services.ingestion.queue import CeleryJobQueue, JobQueue
 from app.services.storage import ObjectStorage, build_storage
+from app.services.vector_store import VectorStore, build_vector_store
 from app.workers.celery_app import build_celery
 
 
@@ -26,6 +27,7 @@ def create_app(
     readiness_checks: list[DependencyCheck] | None = None,
     storage: ObjectStorage | None = None,
     queue: JobQueue | None = None,
+    vector_store: VectorStore | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     settings.require_jwt_secret()  # fail fast on a missing/weak signing key
@@ -41,6 +43,7 @@ def create_app(
     app.state.settings = settings
     app.state.storage = storage or build_storage(settings)
     app.state.queue = queue or CeleryJobQueue(build_celery(settings))
+    app.state.vector_store = vector_store or build_vector_store(settings)
     app.state.readiness_checks = (
         readiness_checks
         if readiness_checks is not None
@@ -48,6 +51,7 @@ def create_app(
             *default_checks(),
             DependencyCheck("object_storage", app.state.storage.check),
             DependencyCheck("queue", app.state.queue.check),
+            DependencyCheck("vector_store", app.state.vector_store.check),
         ]
     )
 

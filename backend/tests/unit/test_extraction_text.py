@@ -4,6 +4,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
+
 from app.core.config import Settings
 from app.services.detection.formats import DocumentFormat as F
 from app.services.extraction.base import ExtractionSource, ExtractorRegistry
@@ -18,8 +20,6 @@ from app.services.extraction.models import (
 from app.services.extraction.spreadsheet import SpreadsheetExtractor
 from app.services.extraction.text import CsvExtractor, MarkdownExtractor, PlainTextExtractor
 from app.services.ingestion.errors import PermanentError
-from pydantic import ValidationError
-
 from tests.fixtures import documents
 
 

@@ -95,8 +95,17 @@ class Settings(BaseSettings):
     policy_classifier_enabled: bool = False
 
     # --- Embeddings (local model by default; no data leaves the machine) ---
+    embedding_provider: str = "fastembed"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_cache_path: str | None = None  # None = the library's own cache directory
+    embedding_batch_size: int = Field(default=32, ge=1, le=1024)
+    embedding_threads: int | None = Field(default=None, ge=1)  # None = all cores
+
+    # --- Vector store ---
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_api_key: SecretStr | None = None
+    qdrant_timeout_s: int = Field(default=30, ge=1)
+    qdrant_collection_prefix: str = "chunks"
 
     # --- Job queue and worker ---
     broker_url: SecretStr = SecretStr("redis://localhost:6379/0")

@@ -4,14 +4,14 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from app.api.deps import require_roles
-from app.models import Tenant, User
-from app.models.enums import TenantStatus, UserRole, UserStatus
-from app.services.auth.principal import Principal
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.api.deps import require_roles
+from app.models import Tenant, User
+from app.models.enums import TenantStatus, UserRole, UserStatus
+from app.services.auth.principal import Principal
 from tests.conftest import TEST_PASSWORD
 
 LoginFn = Callable[[str], dict[str, str]]

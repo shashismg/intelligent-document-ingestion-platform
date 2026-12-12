@@ -1,6 +1,7 @@
+import hashlib
 import os
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -9,8 +10,15 @@ os.environ["ENVIRONMENT"] = "test"
 os.environ.setdefault("LOG_FORMAT", "json")
 os.environ["JWT_SECRET_KEY"] = "test-only-signing-key-0123456789abcdefghijklmnop"
 
-import app.models
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from qdrant_client import QdrantClient
+from sqlalchemy import Engine, create_engine, event, make_url, text
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import app.models
 from app.core.config import Settings
 from app.core.security import hash_password
 from app.db.base import Base
@@ -18,13 +26,10 @@ from app.db.session import get_db_session
 from app.main import create_app
 from app.models import Tenant, User
 from app.models.enums import UserRole
+from app.services.embeddings import EmbeddingError, EmbeddingSpace
 from app.services.ingestion.queue import QueueError
 from app.services.storage import LocalFileStorage
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, event, make_url, text
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from app.services.vector_store.qdrant import QdrantVectorStore
 
 TEST_PASSWORD = "correct-horse-battery-staple"
 
@@ -123,15 +128,65 @@ def queue() -> RecordingQueue:
     return RecordingQueue()
 
 
+class WordCounter:
+    """One token per word, so that expected chunk boundaries are easy to see."""
+
+    def __init__(self, max_tokens: int = 510) -> None:
+        self.max_tokens = max_tokens
+
+    def count_many(self, texts: Sequence[str]) -> list[int]:
+        return [max(len(t.split()), -(-len(t) // 40)) for t in texts]
+
+
+class FakeEmbedder:
+    """Deterministic vectors without a model. Only for tests."""
+
+    def __init__(self, dimension: int = 8, model: str = "test/fake") -> None:
+        self.space = EmbeddingSpace("fake", model, dimension)
+        self.batch_size = 4
+        self.calls: list[int] = []
+        self.error: EmbeddingError | None = None
+
+    def token_counter(self) -> WordCounter:
+        return WordCounter()
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self.calls.append(len(texts))
+        if self.error:
+            raise self.error
+        return [
+            [b / 255 + 0.01 for b in hashlib.sha256(t.encode()).digest()[: self.space.dimension]]
+            for t in texts
+        ]
+
+
+@pytest.fixture
+def embedder() -> FakeEmbedder:
+    return FakeEmbedder()
+
+
+@pytest.fixture
+def vector_store() -> QdrantVectorStore:
+    """The real adapter on the embedded engine that ships with qdrant-client."""
+    return QdrantVectorStore(QdrantClient(":memory:"))
+
+
 @pytest.fixture
 def app_factory(
-    session_factory: sessionmaker[Session], storage: LocalFileStorage, queue: RecordingQueue
+    session_factory: sessionmaker[Session],
+    storage: LocalFileStorage,
+    queue: RecordingQueue,
+    vector_store: QdrantVectorStore,
 ) -> Callable[..., FastAPI]:
     """Build an app with settings overrides (e.g. small upload limits)."""
 
     def _build(**overrides: Any) -> FastAPI:
         application = create_app(
-            Settings(**overrides), readiness_checks=[], storage=storage, queue=queue
+            Settings(**overrides),
+            readiness_checks=[],
+            storage=storage,
+            queue=queue,
+            vector_store=vector_store,
         )
 
         def _session() -> Iterator[Session]:

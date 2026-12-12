@@ -7,8 +7,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from app.services.storage import ObjectNotFoundError, S3Storage, StorageError, document_key
 from moto.server import ThreadedMotoServer
+
+from app.services.storage import ObjectNotFoundError, S3Storage, StorageError, document_key
 
 
 @pytest.fixture

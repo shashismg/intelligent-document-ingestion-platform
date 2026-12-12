@@ -27,7 +27,7 @@ def check_database() -> None:
 
 
 def default_checks() -> list[DependencyCheck]:
-    # Later milestones register redis, object storage and qdrant here.
+    # create_app adds object storage, queue and vector store.
     return [DependencyCheck("database", check_database)]
 
 

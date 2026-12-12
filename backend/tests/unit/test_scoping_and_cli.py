@@ -3,12 +3,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
 from app import cli
 from app.db.scoping import UnscopedModelError, scope_to_tenant
 from app.models import Tenant, User
 from app.models.enums import UserRole
-from sqlalchemy import select
-from sqlalchemy.orm import Session, sessionmaker
 
 MakeUser = Callable[..., User]
 
