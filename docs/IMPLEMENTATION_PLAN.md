@@ -1,6 +1,6 @@
 # Implementation Plan — Intelligent Document Ingestion Platform (MVP)
 
-Status: **Milestones 1–11 done (2026-12-12). Next: Milestone 12.** Git: one branch per milestone (`milestone/NN-name`), merged into `main` with `--no-ff`.
+Status: **All milestones implemented (2026-12-12). The acceptance runs on the Compose stack (M11, M12) are open until a container runtime is available.** Git: one branch per milestone (`milestone/NN-name`), merged into `main` with `--no-ff`.
 Source of truth for requirements: [`PRD.md`](../PRD.md). Engineering rules: [`CLAUDE.md`](../CLAUDE.md).
 Decisions: [`docs/decisions/`](decisions/).
 
@@ -157,7 +157,7 @@ Each milestone ends with: tests + `ruff` + `mypy` (backend) / `tsc` + lint (fron
 | # | Milestone | Deliverables | Acceptance |
 |---|---|---|---|
 | 1 | Plan & architecture | This plan, ADRs | Reviewed/approved |
-| 2 | Backend skeleton | `uv` project (py3.12), settings, structured logging + request IDs, SQLAlchemy models (tenant, user, document, job, stage event, chunk, audit), Alembic initial migration, `/api/v1/health`, docker-compose (postgres, redis, qdrant, minio), `.env.example`, Dockerfile | App boots; migration applies; health test; lint/type clean |
+| 2 | Backend skeleton | `uv` project (py3.12), settings, structured logging + request IDs, SQLAlchemy models (tenant, user, document, job, stage event, chunk, audit), Alembic initial migration, `/api/v1/health`, docker-compose (postgres, redis, qdrant, object storage), `.env.example`, Dockerfile | App boots; migration applies; health test; lint/type clean |
 | 3 | Auth & tenant foundation | Password hashing, JWT login, `current_principal` dependency, roles, seed CLI, tenant-scoped repository base | Tests: unauthenticated → 401; tenant derived from token; forged tenant header ignored |
 | 4 | Storage + secure upload API + minimal portal | `ObjectStorage` (local + S3), streaming upload with size cap, signature detection, checksum, safe keys, tenant-scoped dedupe, document/job creation, list/detail endpoints; React portal v0: login, drag/drop + picker upload with byte progress, document list | Tests: spoofed extension/MIME, zero-byte, oversized, traversal filenames, unsupported formats, cross-tenant list/detail |
 | 5 | Job queue & lifecycle | Celery app, enqueue, state machine, stage events, job status endpoint, retry & cancel endpoints, audit events | Tests: every valid/invalid transition, retry eligibility, retry cap, cross-tenant retry denied |
@@ -187,13 +187,15 @@ Per owner decision, a minimal portal ships in M4 and grows with each milestone.
 | Document visibility | `tenant_user` sees own uploads; `tenant_admin` sees all of the tenant's documents; `platform_admin` sees job health/metadata but **not** document text |
 | Legacy formats (.doc/.ppt/.xls), macro-enabled OOXML, encrypted files | Rejected with a clear error |
 
-## 8. Environment constraint: no Docker on this machine (owner will install a runtime)
+## 8. Environment constraint: no container runtime on this machine
 
-The full stack (Postgres, Redis, Qdrant, MinIO, worker with Tesseract) runs in Docker Compose. Without a container runtime, I can verify locally:
-- all unit tests, including Qdrant via `qdrant-client` in-memory mode and storage via the local-FS adapter;
-- extraction tests for every format except the OCR path (needs Tesseract).
+Verified locally with real libraries and models: all extractors including OCR, chunking, embeddings, the Qdrant adapter on the engine embedded in `qdrant-client`, the S3 adapter over HTTP against a simulator, a real Celery worker process over a file-based broker, and the full flow over HTTP on SQLite.
 
-I **cannot** verify here: Alembic against real Postgres, Celery with Redis, MinIO, the OCR path, or the full E2E flow. These tests will exist and be marked, and their status will be reported honestly as "not run" until a runtime is available (Docker Desktop, OrbStack, or Colima).
+**Not verified**, in the order to check once Docker is available:
+1. `docker compose up -d --build --wait` (image builds, SeaweedFS, migration, health checks)
+2. `TEST_DATABASE_URL=… uv run pytest` (migration, constraints and row locks on PostgreSQL)
+3. `TEST_BROKER_URL=redis://… uv run pytest tests/integration/test_celery_worker.py`
+4. `E2E_BASE_URL=http://localhost:8080 … uv run pytest tests/e2e` (everything together, with a Qdrant server)
 
 ## 9. Progress log
 
@@ -209,4 +211,4 @@ I **cannot** verify here: Alembic against real Postgres, Celery with Redis, MinI
 | 9 | Done | `EmbeddingProvider` with a local `fastembed` adapter (batched, lazy, offline once the models are prepared) and checks on count, dimension and finite values. `VectorStore` with a Qdrant adapter: one collection per model and dimension, tenant payload index, confirmed writes, removal of stale points and of vectors from an earlier model, tenant filter inside the adapter. Typed transient and permanent errors. `embedding` and `indexing` stages complete the pipeline; chunk rows are replaced in the transaction that sets `completed`. API readiness includes the vector store. Tests: 278 passed, 1 skipped, with the real embedding model and the engine embedded in `qdrant-client`. **Not verified:** a real Qdrant server. |
 | 10 | Done | `DELETE /documents/{id}` removes vectors, file, then rows (audited; `DELETE_INCOMPLETE` and repeatable if a dependency fails); `GET /documents/{id}/chunks` (not for platform administrators). Suite through the API and the real pipeline: all 8 sample documents reach `completed`; a crash after the vector write never shows `completed` and a retry gives the same points and rows; store outages are retried automatically; delete or cancel during indexing leaves no vectors; other tenants, other users and platform administrators get 404 (or 403 for chunks) on every document and job endpoint, with forged tenant headers; the same file in two tenants stays separate in search and deletion. 297 passed, 1 skipped. **Known gap:** if a worker process is killed during indexing *and* the document is deleted before the job is redelivered, its vectors stay in Qdrant unreferenced. |
 | 11 | Done except the Compose run | **Portal:** retry, cancel and delete (with confirmation) where the server allows them, processing summary with the reason for the chunking policy and extraction notes, chunk viewer (plain text only), paging, overview page for administrators; the stage tracker shows only the current attempt. **Backend:** `GET /metrics` (status counts, failure rate, retries, stage latency percentiles per format, recent failures; own tenant for tenant administrators, all tenants without filenames plus queue depth and workers for platform administrators). Fixed: Markdown horizontal rules were indexed as text. **E2E:** `tests/e2e` runs over HTTP against any instance; it passed for all 8 sample formats on a local instance with real Docling, OCR and embedding models, but with SQLite, an in-process worker and embedded Qdrant. **Acceptance "green against the Compose stack" is open: no container runtime.** |
-| 12 | Not started | |
+| 12 | Documentation done, **validation open** | README rewritten (quick start, formats, configuration, API, development, tests, logs, troubleshooting, reset, limitations). Compose passes every documented setting. Usage reporting of ONNX Runtime and Hugging Face libraries switched off. Checked without containers: models load offline from a read-only directory; the lock file has Linux wheels for x86-64 and arm64; a forked Celery worker runs Docling, OCR, chunking and embedding; 304 backend and 20 portal tests pass. **Open:** "fresh clone → upload → completed by following the README" needs `docker compose`. |

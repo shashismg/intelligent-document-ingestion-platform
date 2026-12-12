@@ -41,3 +41,12 @@ def test_json_formatter_includes_context_and_fields() -> None:
     assert out["job_id"] == "j1"
     assert out["duration_ms"] == 12 and out["chunks"] == 3
     assert out["level"] == "INFO"
+
+
+def test_vendor_telemetry_is_switched_off() -> None:
+    import os
+
+    import app  # noqa: F401
+
+    assert os.environ["ORT_DISABLE_TELEMETRY"] == "1"
+    assert os.environ["HF_HUB_DISABLE_TELEMETRY"] == "1"
