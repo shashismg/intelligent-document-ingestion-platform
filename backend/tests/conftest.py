@@ -27,7 +27,9 @@ from app.main import create_app
 from app.models import Tenant, User
 from app.models.enums import UserRole
 from app.services.embeddings import EmbeddingError, EmbeddingSpace
+from app.services.ingestion.factory import build_stages
 from app.services.ingestion.queue import QueueError
+from app.services.ingestion.runner import PipelineRunner, RunOutcome
 from app.services.storage import LocalFileStorage
 from app.services.vector_store.qdrant import QdrantVectorStore
 
@@ -169,6 +171,39 @@ def embedder() -> FakeEmbedder:
 def vector_store() -> QdrantVectorStore:
     """The real adapter on the embedded engine that ships with qdrant-client."""
     return QdrantVectorStore(QdrantClient(":memory:"))
+
+
+@pytest.fixture
+def runner(
+    session_factory: sessionmaker[Session],
+    storage: LocalFileStorage,
+    queue: RecordingQueue,
+    vector_store: QdrantVectorStore,
+    embedder: FakeEmbedder,
+) -> PipelineRunner:
+    """The production pipeline. Only the embedding model is replaced."""
+    settings = Settings(
+        max_auto_retries=2,
+        chunk_target_tokens=40,
+        chunk_overlap_tokens=8,
+        docling_artifacts_path="models_cache/docling",
+        tessdata_path="models_cache/tessdata",
+    )
+    stages = build_stages(settings, storage, embedder, vector_store)
+    return PipelineRunner(session_factory, queue, settings, stages)
+
+
+@pytest.fixture
+def process(queue: RecordingQueue, runner: PipelineRunner) -> Callable[[], list[RunOutcome]]:
+    """Run everything that is queued, like a worker would, including automatic retries."""
+
+    def _process() -> list[RunOutcome]:
+        outcomes = []
+        while queue.jobs:
+            outcomes.append(runner.run(queue.jobs.pop(0)[0]))
+        return outcomes
+
+    return _process
 
 
 @pytest.fixture

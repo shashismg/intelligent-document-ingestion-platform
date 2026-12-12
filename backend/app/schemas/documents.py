@@ -88,6 +88,23 @@ class DocumentDetail(DocumentSummary):
     pipeline_stages: list[ProcessingStatus] = PIPELINE_STAGES
 
 
+class ChunkOut(BaseModel):
+    id: uuid.UUID
+    index: int
+    text: str
+    token_count: int
+    source: dict[str, Any]
+    strategy: str
+    policy_version: str
+
+
+class ChunkListResponse(BaseModel):
+    items: list[ChunkOut]
+    total: int
+    limit: int
+    offset: int
+
+
 class UploadItemResult(BaseModel):
     filename: str
     outcome: Literal["accepted", "duplicate", "rejected", "failed"]
