@@ -7,8 +7,11 @@
 The test deletes what it uploads.
 """
 
+import io
 import os
 import time
+import uuid
+import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -47,6 +50,20 @@ def sign_in(http: httpx.Client, email: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
 
+def unique_copy(path: Path) -> bytes:
+    """Same content, other checksum: otherwise samples that were uploaded by hand before
+    would be reported as duplicates."""
+    mark = uuid.uuid4().hex
+    data = path.read_bytes()
+    if path.suffix in (".docx", ".pptx", ".xlsx"):
+        buffer = io.BytesIO(data)
+        with zipfile.ZipFile(buffer, "a") as archive:
+            archive.comment = mark.encode()
+        return buffer.getvalue()
+    extra = {".pdf": f"\n%{mark}\n", ".csv": f"{mark[:8]},Test item,1,1\n"}
+    return data + extra.get(path.suffix, f"\n\nRun {mark}.\n").encode()
+
+
 def wait_until_done(http: httpx.Client, headers: dict[str, str], doc_id: str) -> dict[str, Any]:
     deadline = time.monotonic() + TIMEOUT_S
     while time.monotonic() < deadline:
@@ -62,7 +79,7 @@ def test_every_format_from_upload_to_indexed_and_back(http: httpx.Client) -> Non
     assert ready.status_code == 200, ready.text
     acme, globex = (sign_in(http, f"admin@{t}.example") for t in ("acme", "globex"))
 
-    files = [("files", (name, (SAMPLES / name).read_bytes())) for name in EXPECTED]
+    files = [("files", (name, unique_copy(SAMPLES / name))) for name in EXPECTED]
     began = time.monotonic()
     results = http.post("/documents", headers=acme, files=files).json()["results"]
     assert time.monotonic() - began < 15  # the upload does not wait for processing
