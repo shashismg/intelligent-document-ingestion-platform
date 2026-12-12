@@ -5,7 +5,7 @@ runner persists those in the same transaction as the status change.
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -13,6 +13,7 @@ from typing import Any, Protocol
 from sqlalchemy.orm import Session
 
 from app.models.enums import ProcessingStatus
+from app.services.chunking.models import ChunkRecord, PolicyId
 from app.services.detection.formats import DocumentFormat
 from app.services.extraction.models import NormalizedDocument
 
@@ -33,6 +34,9 @@ class PipelineContext:
     local_path: Path | None = None
     detection_details: dict[str, str | int] = field(default_factory=dict)
     document: NormalizedDocument | None = None
+    policy: PolicyId | None = None
+    chunks: list[ChunkRecord] = field(default_factory=list)
+    vectors: list[Sequence[float]] = field(default_factory=list)  # one per chunk
 
 
 @dataclass(frozen=True)

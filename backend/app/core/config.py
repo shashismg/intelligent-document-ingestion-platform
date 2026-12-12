@@ -85,6 +85,15 @@ class Settings(BaseSettings):
     ocr_min_chars_per_page: int = Field(default=25, ge=0)
     ocr_low_confidence: float = Field(default=0.6, ge=0, le=1)
 
+    # --- Analysis and chunking (sizes in tokens of the embedding model) ---
+    chunk_target_tokens: int = Field(default=400, ge=20)
+    chunk_overlap_tokens: int = Field(default=50, ge=0)
+    max_chunks_per_document: int = Field(default=20_000, ge=1)
+    # Per-format policy chosen by an administrator, e.g. "pdf=section,docx=recursive_text"
+    chunking_policy_overrides: str = ""
+    # Integration point only: no classifier is shipped, and the rules decide without one.
+    policy_classifier_enabled: bool = False
+
     # --- Embeddings (local model by default; no data leaves the machine) ---
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_cache_path: str | None = None  # None = the library's own cache directory

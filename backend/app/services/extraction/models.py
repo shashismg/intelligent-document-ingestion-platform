@@ -3,8 +3,9 @@
 from enum import StrEnum
 from typing import Self
 
-from app.services.detection.formats import DocumentFormat
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.services.detection.formats import DocumentFormat
 
 
 class ElementType(StrEnum):

@@ -6,6 +6,8 @@ from io import BytesIO
 from typing import Any
 
 import openpyxl
+from openpyxl.utils.exceptions import InvalidFileException
+
 from app.services.detection.formats import DocumentFormat
 from app.services.extraction.base import ExtractionSource, limit_error
 from app.services.extraction.models import (
@@ -19,7 +21,6 @@ from app.services.extraction.models import (
 )
 from app.services.extraction.tabular import cell_text, looks_like_header, table_text
 from app.services.ingestion.errors import PermanentError
-from openpyxl.utils.exceptions import InvalidFileException
 
 # Sparse sheets pad gaps with empty cells. Bound the scan as well as the content.
 _SCAN_FACTOR = 20
