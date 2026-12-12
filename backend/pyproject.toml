@@ -8,12 +8,14 @@ dependencies = [
     "alembic>=1.20,<2",
     "argon2-cffi>=25.1,<26",
     "boto3>=1.44,<2",
+    "celery>=5.7,<6",
     "fastapi>=0.167,<0.168",
     "psycopg[binary]>=3.3,<4",
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.6,<3",
     "pyjwt>=2.15,<3",
     "python-multipart>=0.0.34,<0.1",
+    "redis>=8.2,<9",
     "sqlalchemy>=2.1,<2.2",
     "uvicorn[standard]>=0.56,<0.57",
 ]
@@ -21,6 +23,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.29,<0.30",
+    "moto[server]>=5.2,<6",
     "mypy>=2.4,<3",
     "pytest>=9.2,<10",
     "ruff>=0.17,<0.18",
@@ -46,8 +49,8 @@ plugins = ["pydantic.mypy"]
 packages = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["boto3", "boto3.*", "botocore", "botocore.*"]
-ignore_missing_imports = true  # no bundled type stubs; S3 client is typed as Any
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "celery", "celery.*"]
+ignore_missing_imports = true  # no bundled type stubs
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# One image for API (and, from Milestone 5, the worker), built with uv.
+# Targets: "api" and "worker". Same code; the worker adds the parsing and model libraries.
 FROM python:3.12-slim-bookworm AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv
@@ -22,3 +22,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
     CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).status == 200 else 1)"
 CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+
+FROM api AS worker
+HEALTHCHECK NONE
+CMD ["celery", "-A", "app.workers.main", "worker", "--concurrency", "1"]

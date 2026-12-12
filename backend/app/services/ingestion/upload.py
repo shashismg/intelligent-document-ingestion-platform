@@ -28,6 +28,8 @@ from app.services.auth.principal import Principal
 from app.services.detection.detector import ZipLimits, detect
 from app.services.detection.errors import FileRejectedError
 from app.services.ingestion.filenames import sanitize_display_name
+from app.services.ingestion.lifecycle import submit
+from app.services.ingestion.queue import JobQueue
 from app.services.storage import ObjectStorage, StorageError, document_key
 
 logger = logging.getLogger(__name__)
@@ -96,6 +98,7 @@ def _job_of(session: Session, doc: Document) -> IngestionJob | None:
 def handle_upload(
     session: Session,
     storage: ObjectStorage,
+    queue: JobQueue,
     settings: Settings,
     principal: Principal,
     *,
@@ -216,4 +219,6 @@ def handle_upload(
                     }
                 },
             )
+            with log_context(job_id=job.id):
+                submit(session, queue, job, doc)
             return UploadResult(filename, UploadOutcome.ACCEPTED, doc, job)

@@ -1,4 +1,5 @@
 import os
+import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from app.db.session import get_db_session
 from app.main import create_app
 from app.models import Tenant, User
 from app.models.enums import UserRole
+from app.services.ingestion.queue import QueueError
 from app.services.storage import LocalFileStorage
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -96,14 +98,41 @@ def storage(tmp_path: Path) -> LocalFileStorage:
     return LocalFileStorage(tmp_path / "objects")
 
 
+class RecordingQueue:
+    """In-memory JobQueue: records what was published."""
+
+    def __init__(self) -> None:
+        self.jobs: list[tuple[uuid.UUID, float]] = []
+        self.broken = False
+
+    def enqueue(self, job_id: uuid.UUID, *, delay_seconds: float = 0) -> None:
+        if self.broken:
+            raise QueueError("broker down")
+        self.jobs.append((job_id, delay_seconds))
+
+    def check(self) -> None:
+        if self.broken:
+            raise QueueError("broker down")
+
+    def depth(self) -> int | None:
+        return len(self.jobs)
+
+
+@pytest.fixture
+def queue() -> RecordingQueue:
+    return RecordingQueue()
+
+
 @pytest.fixture
 def app_factory(
-    session_factory: sessionmaker[Session], storage: LocalFileStorage
+    session_factory: sessionmaker[Session], storage: LocalFileStorage, queue: RecordingQueue
 ) -> Callable[..., FastAPI]:
     """Build an app with settings overrides (e.g. small upload limits)."""
 
     def _build(**overrides: Any) -> FastAPI:
-        application = create_app(Settings(**overrides), readiness_checks=[], storage=storage)
+        application = create_app(
+            Settings(**overrides), readiness_checks=[], storage=storage, queue=queue
+        )
 
         def _session() -> Iterator[Session]:
             with session_factory() as session:

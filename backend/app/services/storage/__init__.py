@@ -23,6 +23,7 @@ def build_storage(settings: Settings) -> ObjectStorage:
                 if settings.s3_secret_access_key
                 else None
             ),
+            server_side_encryption=settings.s3_server_side_encryption,
         )
     return LocalFileStorage(settings.local_storage_path)
 

@@ -1,6 +1,6 @@
 # ADR-0002: Content-based file detection
 
-**Status:** Proposed — 2026-12-11
+**Status:** Accepted — 2026-12-11
 
 ## Context
 The PRD requires detecting the actual type from content and rejecting mismatches, unsupported, encrypted and corrupt files. `libmagic` adds a system dependency and reports all OOXML formats as `application/zip`.

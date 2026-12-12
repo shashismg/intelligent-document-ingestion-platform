@@ -6,7 +6,7 @@ Run with: uvicorn app.main:create_app --factory
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, documents, health
+from app.api import auth, documents, health, jobs
 from app.api.errors import register_exception_handlers
 from app.api.middleware import (
     REQUEST_ID_HEADER,
@@ -16,13 +16,16 @@ from app.api.middleware import (
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.services.health import DependencyCheck, default_checks
+from app.services.ingestion.queue import CeleryJobQueue, JobQueue
 from app.services.storage import ObjectStorage, build_storage
+from app.workers.celery_app import build_celery
 
 
 def create_app(
     settings: Settings | None = None,
     readiness_checks: list[DependencyCheck] | None = None,
     storage: ObjectStorage | None = None,
+    queue: JobQueue | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     settings.require_jwt_secret()  # fail fast on a missing/weak signing key
@@ -37,10 +40,15 @@ def create_app(
     )
     app.state.settings = settings
     app.state.storage = storage or build_storage(settings)
+    app.state.queue = queue or CeleryJobQueue(build_celery(settings))
     app.state.readiness_checks = (
         readiness_checks
         if readiness_checks is not None
-        else [*default_checks(), DependencyCheck("object_storage", app.state.storage.check)]
+        else [
+            *default_checks(),
+            DependencyCheck("object_storage", app.state.storage.check),
+            DependencyCheck("queue", app.state.queue.check),
+        ]
     )
 
     app.add_middleware(
@@ -64,5 +72,6 @@ def create_app(
     api.include_router(health.router)
     api.include_router(auth.router)
     api.include_router(documents.router)
+    api.include_router(jobs.router)
     app.include_router(api)
     return app

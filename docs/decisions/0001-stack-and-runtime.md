@@ -1,6 +1,6 @@
 # ADR-0001: Stack and runtime
 
-**Status:** Proposed — 2026-12-11
+**Status:** Accepted — 2026-12-11
 
 ## Context
 Greenfield repository. CLAUDE.md lists defaults: FastAPI, PostgreSQL, Celery + Redis, Qdrant, MinIO, React + TypeScript, Docker Compose. The machine has Python 3.14; the parsing and ONNX libraries we need have the most reliable wheels on 3.12.

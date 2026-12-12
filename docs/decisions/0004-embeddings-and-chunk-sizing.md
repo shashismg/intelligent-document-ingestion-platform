@@ -1,6 +1,6 @@
 # ADR-0004: Local embeddings and token-aware chunk sizing
 
-**Status:** Proposed — 2026-12-11
+**Status:** Accepted — 2026-12-11
 
 ## Context
 The basic demo must run without paid credentials. The PRD forbids sending document content to external providers unless they are explicitly configured. Sentence Transformers needs PyTorch.

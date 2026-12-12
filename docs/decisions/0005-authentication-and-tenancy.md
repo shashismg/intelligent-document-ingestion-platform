@@ -1,6 +1,6 @@
 # ADR-0005: Local authentication and tenant isolation
 
-**Status:** Proposed — 2026-12-11
+**Status:** Accepted — 2026-12-11
 
 ## Context
 Authentication is mandatory and tenant context must come from identity. No identity provider has been specified.

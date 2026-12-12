@@ -56,6 +56,18 @@ def get_job_for_document(session: Session, document: Document) -> IngestionJob |
     )
 
 
+def get_job(session: Session, principal: Principal, job_id: uuid.UUID) -> IngestionJob:
+    """A job is visible exactly when its document is."""
+    job = session.scalar(
+        visible_documents(
+            select(IngestionJob).join(Document, Document.id == IngestionJob.document_id), principal
+        ).where(IngestionJob.id == job_id, IngestionJob.tenant_id == principal.tenant_id)
+    )
+    if job is None:
+        raise NotFoundError("Job not found.")
+    return job
+
+
 def get_stage_events(session: Session, job: IngestionJob) -> list[JobStageEvent]:
     return list(
         session.scalars(
