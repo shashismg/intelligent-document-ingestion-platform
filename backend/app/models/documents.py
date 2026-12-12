@@ -56,12 +56,15 @@ class Document(TimestampMixin, Base):
 
     extractor_name: Mapped[str | None] = mapped_column(String(64))
     extractor_version: Mapped[str | None] = mapped_column(String(64))
+    # Why this extractor and this model, written when they were used. No document text.
+    extractor_reason: Mapped[str | None] = mapped_column(String(600))
     chunking_strategy: Mapped[str | None] = mapped_column(String(64))
     chunking_policy_version: Mapped[str | None] = mapped_column(String(32))
     # Explainable policy selection: rule matched + signal values (FR-06, FR-07).
     chunking_decision: Mapped[dict[str, Any] | None]
     embedding_provider: Mapped[str | None] = mapped_column(String(64))
     embedding_model: Mapped[str | None] = mapped_column(String(128))
+    embedding_reason: Mapped[str | None] = mapped_column(String(600))
     # Safe counts/warnings summary (no document text).
     extraction_summary: Mapped[dict[str, Any] | None]
     chunk_count: Mapped[int | None] = mapped_column(Integer)

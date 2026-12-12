@@ -65,6 +65,8 @@ class PlainTextExtractor:
             format=DocumentFormat.TXT,
             extractor_name=self.name,
             extractor_version=self.version,
+            extractor_reason="This is plain text without any layout. A simple reader is "
+            "enough: it keeps paragraphs and line numbers and needs no model.",
             elements=builder.elements,
         )
 
@@ -184,6 +186,8 @@ class MarkdownExtractor:
             format=DocumentFormat.MARKDOWN,
             extractor_name=self.name,
             extractor_version=self.version,
+            extractor_reason="Markdown marks its own headings, lists, tables and code. A "
+            "dedicated reader uses these marks directly instead of guessing the structure.",
             elements=builder.elements,
         )
 
@@ -249,6 +253,8 @@ class CsvExtractor:
             format=DocumentFormat.CSV,
             extractor_name=self.name,
             extractor_version=self.version,
+            extractor_reason="This is a CSV file. The CSV reader keeps every row whole and "
+            "pairs each value with its column name.",
             elements=builder.elements,
             warnings=warnings,
             stats=DocumentStats(),

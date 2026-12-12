@@ -62,6 +62,9 @@ class SpreadsheetExtractor:
                 format=DocumentFormat.XLSX,
                 extractor_name=self.name,
                 extractor_version=self.version,
+                extractor_reason="This is an Excel workbook. openpyxl reads its cells directly, "
+                "so sheet names, row numbers and column headers are exact. It only reads saved "
+                "values and never runs formulas or macros.",
                 elements=builder.elements,
                 warnings=warnings,
                 stats=DocumentStats(sheet_count=len(values.worksheets)),

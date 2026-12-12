@@ -149,6 +149,7 @@ class FakeEmbedder:
     def __init__(self, dimension: int = 8, model: str = "test/fake") -> None:
         self.space = EmbeddingSpace("fake", model, dimension)
         self.batch_size = 4
+        self.about = "Test double."
         self.calls: list[int] = []
         self.error: EmbeddingError | None = None
 

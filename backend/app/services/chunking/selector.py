@@ -64,6 +64,19 @@ def parse_overrides(value: str) -> dict[F, PolicyId]:
     return result
 
 
+def _default_reason(s: DocumentSignals) -> str:
+    if s.heading_count == 0:
+        found = "The document has no headings"
+    elif s.heading_count < MIN_HEADINGS:
+        found = f"The document has only {s.heading_count} heading(s)"
+    else:
+        found = f"Only {s.sectioned_ratio:.0%} of the text is below a heading"
+    return (
+        f"{found}, too little structure to divide it by section. Chunks follow paragraphs and "
+        "sentences, with a short overlap so that context is not lost at the borders."
+    )
+
+
 class PolicySelector:
     def __init__(
         self,
@@ -98,27 +111,35 @@ class PolicySelector:
             return (
                 PolicyId.TABLE_ROWS,
                 "tabular_format",
-                "Spreadsheets and CSV files are divided into groups of whole rows.",
+                "A table row only makes sense as a whole and with its column names. Chunks are "
+                "groups of complete rows, so no record is cut in half.",
             )
         if s.format == F.PPTX:
-            return PolicyId.SLIDE, "presentation_format", "Presentations are divided by slide."
+            return (
+                PolicyId.SLIDE,
+                "presentation_format",
+                "A slide normally covers one idea, so every slide is its own chunk. Long slides "
+                "are divided, and each part repeats the slide title.",
+            )
         if s.ocr_ratio >= OCR_RATIO:
             return (
                 PolicyId.LAYOUT_OCR,
                 "mostly_ocr_text",
-                f"{s.ocr_ratio:.0%} of the text was recognised from images.",
+                f"{s.ocr_ratio:.0%} of the text was recognised from images. Sentence ends are "
+                "unreliable in such text, so chunks follow the page and its text regions.",
             )
         if s.heading_count >= MIN_HEADINGS and s.sectioned_ratio >= SECTIONED_RATIO:
             return (
                 PolicyId.SECTION,
                 "clear_headings",
-                f"{s.heading_count} headings cover {s.sectioned_ratio:.0%} of the text.",
+                f"The document has {s.heading_count} headings, and {s.sectioned_ratio:.0%} of the "
+                "text is below one. Chunks follow these sections and start with the heading "
+                "path, so each one keeps its topic.",
             )
         return (
             PolicyId.RECURSIVE_TEXT,
             "default",
-            "No other structure was strong enough, so the text is divided by paragraph "
-            "and sentence.",
+            _default_reason(s),
         )
 
     def _classify(self, fallback: PolicyDecision) -> PolicyDecision:

@@ -101,6 +101,8 @@ class NormalizedDocument(_Strict):
     format: DocumentFormat
     extractor_name: str
     extractor_version: str
+    # Why this extractor suits this file, for the processing summary. No document text.
+    extractor_reason: str = Field(default="", max_length=600)
     metadata: dict[str, str] = Field(default_factory=dict)
     elements: list[Element]
     warnings: list[ExtractionWarning] = Field(default_factory=list)

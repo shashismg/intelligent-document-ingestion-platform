@@ -10,6 +10,19 @@ from app.services.chunking.tokens import TokenCounter, TokenizerCounter
 from app.services.embeddings.base import EmbeddingError, EmbeddingSpace
 
 
+def _about(model: str) -> str:
+    """Facts from the library's own model list."""
+    info: dict[str, Any] = next(
+        (m for m in TextEmbedding.list_supported_models() if m["model"] == model), {}
+    )
+    size = info.get("size_in_GB")
+    download = f" ({size * 1000:.0f} MB)" if size else ""
+    text = f"It{download} runs on this server, so no document text is sent to an outside service."
+    if "English" in info.get("description", ""):
+        text += " It is made for English text."
+    return text
+
+
 class FastEmbedProvider:
     def __init__(
         self,
@@ -25,6 +38,7 @@ class FastEmbedProvider:
             raise ValueError(f"unknown embedding model: {model}") from None
         self.space = EmbeddingSpace("fastembed", model, dimension)
         self.batch_size = batch_size
+        self.about = _about(model)
         self._cache_dir = cache_dir
         self._threads = threads
         self._model: Any = None

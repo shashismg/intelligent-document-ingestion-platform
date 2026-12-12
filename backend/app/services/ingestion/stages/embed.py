@@ -50,7 +50,19 @@ class EmbedStage:
                 "batches": -(-len(vectors) // size),
                 "slowest_batch_ms": round(slowest * 1000),
             },
-            document_fields={"embedding_provider": space.provider, "embedding_model": space.model},
+            document_fields={
+                "embedding_provider": space.provider,
+                "embedding_model": space.model,
+                "embedding_reason": self._reason(max(c.token_count for c in ctx.chunks)),
+            },
+        )
+
+    def _reason(self, longest: int) -> str:
+        limit = self.provider.token_counter().max_tokens
+        return (
+            "All documents use the same configured model, because a search can only compare "
+            f"vectors from one model. {self.provider.about} It reads up to {limit} tokens at "
+            f"once; the longest chunk here has {longest}, so nothing is cut off."
         )
 
     def compensate(self, ctx: PipelineContext) -> None:

@@ -21,9 +21,9 @@ function makeDoc(fields: Partial<DocumentDetail> = {}): DocumentDetail {
     id: ID, filename: 'report.pdf', size_bytes: 2048, detected_format: 'pdf', status: 'completed',
     uploaded_by: 'u', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', error: null,
     detected_mime_type: 'application/pdf', declared_content_type: null, checksum_sha256: 'abc',
-    extractor_name: 'docling', extractor_version: '2', chunking_strategy: 'section', chunking_policy_version: '1',
+    extractor_name: 'docling', extractor_version: '2', extractor_reason: 'Every page has usable text.', chunking_strategy: 'section', chunking_policy_version: '1',
     chunking_decision: { policy: 'section', decided_by: 'rule', rule: 'clear_headings', reason: '4 headings cover 100% of the text.' },
-    embedding_provider: 'fastembed', embedding_model: 'bge', chunk_count: 12,
+    embedding_provider: 'fastembed', embedding_model: 'bge', embedding_reason: null, chunk_count: 12,
     extraction_summary: {
       page_count: 3, ocr_pages: [2], ocr_confidence: 0.91, element_count: 5, elements_by_type: { heading: 4, table: 1 },
       char_count: 1234, warning_count: 1, warnings: [{ code: 'IMAGES_SKIPPED', message: '1 images were not indexed.', page: 2 }],
@@ -92,6 +92,8 @@ describe('document page', () => {
     })
     await open(`#/documents/${ID}`)
     expect(await screen.findByText('4 headings cover 100% of the text.')).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /^Extractor docling/ })).toHaveTextContent('Every page has usable text.')
+    expect(screen.getByRole('row', { name: /^Embedding model bge/ })).toHaveTextContent('Not recorded.')
     expect(screen.getByText('4 headings, 1 tables')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Extraction notes' })).toHaveTextContent('1 images were not indexed. (page 2)')
     expect(await screen.findByText(/first/)).toHaveTextContent('<img src=x')
