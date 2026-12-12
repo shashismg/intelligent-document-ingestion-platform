@@ -42,13 +42,13 @@ def test_seed_demo_is_idempotent(
     assert cli.main(["seed-demo"]) == 0
     assert cli.main(["seed-demo"]) == 0
     out = capsys.readouterr().out
-    assert out.count("created") == 4 and out.count("exists") == 4
+    assert out.count("created") == 5 and out.count("exists") == 5
     assert "demo-password-for-tests" not in out
     users = db.scalars(select(User)).all()
-    assert len(users) == 4
+    assert len(users) == 5
     tenants = {t.id: t.name for t in db.scalars(select(Tenant))}
-    assert {tenants[u.tenant_id] for u in users} == {"acme", "globex"}
-    assert {u.role for u in users} == {UserRole.TENANT_ADMIN.value, UserRole.TENANT_USER.value}
+    assert {tenants[u.tenant_id] for u in users} == {"acme", "globex", "platform"}
+    assert {u.role for u in users} == {r.value for r in UserRole}
 
 
 def test_seed_demo_rejects_short_password(
