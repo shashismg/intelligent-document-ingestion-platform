@@ -112,7 +112,7 @@ class PolicySelector:
                 PolicyId.TABLE_ROWS,
                 "tabular_format",
                 "A table row only makes sense as a whole and with its column names. Chunks are "
-                "groups of complete rows, so no record is cut in half.",
+                "groups of complete rows. Only a row too long for one chunk is divided.",
             )
         if s.format == F.PPTX:
             return (
