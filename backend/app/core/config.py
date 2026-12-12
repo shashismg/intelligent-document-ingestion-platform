@@ -70,6 +70,25 @@ class Settings(BaseSettings):
     zip_max_uncompressed_bytes: int = Field(default=250 * 1024 * 1024, ge=1)
     zip_max_compression_ratio: int = Field(default=100, ge=1)
 
+    # --- Extraction ---
+    max_pdf_pages: int = Field(default=500, ge=1)
+    max_ocr_pages: int = Field(default=50, ge=0)
+    max_table_cells: int = Field(default=200_000, ge=1)
+    max_text_chars: int = Field(default=10_000_000, ge=1)
+    xlsx_include_hidden_sheets: bool = False
+    docling_artifacts_path: str | None = None  # None = Docling's own download cache
+    docling_num_threads: int = Field(default=4, ge=1)
+    ocr_enabled: bool = True
+    ocr_languages: str = "eng"  # comma-separated Tesseract codes, e.g. "eng,deu"
+    tessdata_path: str | None = None  # None = TESSDATA_PREFIX
+    # A page with an image and fewer text characters than this is treated as scanned.
+    ocr_min_chars_per_page: int = Field(default=25, ge=0)
+    ocr_low_confidence: float = Field(default=0.6, ge=0, le=1)
+
+    # --- Embeddings (local model by default; no data leaves the machine) ---
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_cache_path: str | None = None  # None = the library's own cache directory
+
     # --- Job queue and worker ---
     broker_url: SecretStr = SecretStr("redis://localhost:6379/0")
     broker_filesystem_dir: str = ".data/broker"  # only for filesystem:// (tests)
@@ -97,6 +116,10 @@ class Settings(BaseSettings):
         if self.environment == Environment.PRODUCTION and secret.startswith("change-me"):
             raise RuntimeError("JWT_SECRET_KEY still has the placeholder value")
         return secret
+
+    @property
+    def ocr_language_list(self) -> list[str]:
+        return [x.strip() for x in self.ocr_languages.split(",") if x.strip()]
 
     @property
     def cors_origins(self) -> list[str]:

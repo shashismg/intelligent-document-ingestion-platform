@@ -26,8 +26,27 @@ dev = [
     "moto[server]>=5.2,<6",
     "mypy>=2.4,<3",
     "pytest>=9.2,<10",
+    "reportlab>=4",
     "ruff>=0.17,<0.18",
 ]
+worker = [
+    "docling>=2.158,<3",
+    "fastembed>=0.9,<0.10",
+    "openpyxl>=3.1,<4",
+    "tesserocr>=2.13,<3",
+    "torch>=2.15,<3",  # needed by docling; listed so that the CPU index applies
+    "torchvision>=0.29,<1",
+]
+
+# Linux images run on CPU. The default Linux wheels bundle several GB of CUDA libraries.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.ruff]
 line-length = 100
@@ -49,7 +68,7 @@ plugins = ["pydantic.mypy"]
 packages = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["boto3", "boto3.*", "botocore", "botocore.*", "celery", "celery.*"]
+module = ["boto3", "boto3.*", "botocore", "botocore.*", "celery", "celery.*", "openpyxl", "openpyxl.*", "tesserocr", "pypdfium2", "pypdfium2.*", "fastembed", "fastembed.*"]
 ignore_missing_imports = true  # no bundled type stubs
 
 [tool.pytest.ini_options]
@@ -57,7 +76,7 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
 markers = [
-    "integration: needs running Postgres/Redis/Qdrant/MinIO (docker compose up)",
-    "docling: runs Docling models (slow; worker dependency group)",
+    "integration: needs running Postgres/Redis/Qdrant (docker compose up)",
+    "docling: runs Docling and OCR models (worker dependency group, python -m app.fetch_models)",
     "e2e: full upload-to-indexed flow against the compose stack",
 ]
