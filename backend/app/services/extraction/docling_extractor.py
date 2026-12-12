@@ -14,6 +14,19 @@ from typing import Any
 
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
+from docling.datamodel.accelerator_options import AcceleratorOptions
+from docling.datamodel.base_models import ConversionStatus, InputFormat
+from docling.datamodel.pipeline_options import OcrMode, PdfPipelineOptions, TesseractOcrOptions
+from docling.document_converter import (
+    DocumentConverter,
+    PdfFormatOption,
+    PowerpointFormatOption,
+    WordFormatOption,
+)
+from docling.pipeline.standard_pdf_pipeline import StandardPdfPipeline
+from docling_core.types.doc.common.content_layer import ContentLayer
+from docling_core.types.doc.labels import DocItemLabel
+
 from app.core.config import Settings
 from app.services.detection.formats import DocumentFormat
 from app.services.extraction.base import ExtractionSource, limit_error
@@ -29,18 +42,6 @@ from app.services.extraction.models import (
 from app.services.extraction.ocr import OcrPdfPipeline
 from app.services.extraction.tabular import cell_text, table_text
 from app.services.ingestion.errors import ConfigurationError, PermanentError
-from docling.datamodel.accelerator_options import AcceleratorOptions
-from docling.datamodel.base_models import ConversionStatus, InputFormat
-from docling.datamodel.pipeline_options import OcrMode, PdfPipelineOptions, TesseractOcrOptions
-from docling.document_converter import (
-    DocumentConverter,
-    PdfFormatOption,
-    PowerpointFormatOption,
-    WordFormatOption,
-)
-from docling.pipeline.standard_pdf_pipeline import StandardPdfPipeline
-from docling_core.types.doc.common.content_layer import ContentLayer
-from docling_core.types.doc.labels import DocItemLabel
 
 logger = logging.getLogger(__name__)
 
