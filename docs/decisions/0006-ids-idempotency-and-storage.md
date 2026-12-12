@@ -1,6 +1,6 @@
 # ADR-0006: Stable IDs, idempotency and chunk-text storage
 
-**Status:** Proposed — 2026-12-11
+**Status:** Accepted — 2026-12-11
 
 ## Context
 Retries must not duplicate chunks or vectors. The PRD leaves open where chunk text lives.

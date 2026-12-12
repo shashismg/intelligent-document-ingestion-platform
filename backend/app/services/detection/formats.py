@@ -38,3 +38,7 @@ EXTENSIONS: dict[str, DocumentFormat] = {
 }
 
 TEXT_FORMATS = frozenset({DocumentFormat.CSV, DocumentFormat.TXT, DocumentFormat.MARKDOWN})
+
+
+def primary_extension(fmt: DocumentFormat) -> str:
+    return next(ext for ext, f in EXTENSIONS.items() if f == fmt)

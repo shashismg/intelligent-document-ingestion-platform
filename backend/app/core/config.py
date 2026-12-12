@@ -23,7 +23,7 @@ class LogFormat(StrEnum):
 
 class StorageBackend(StrEnum):
     LOCAL = "local"  # filesystem directory; development and tests
-    S3 = "s3"  # S3-compatible (MinIO locally, S3 in production)
+    S3 = "s3"  # S3-compatible (SeaweedFS locally, S3 in production)
 
 
 class Settings(BaseSettings):
@@ -55,11 +55,12 @@ class Settings(BaseSettings):
     # --- Object storage (private; keys are generated, never derived from filenames) ---
     storage_backend: StorageBackend = StorageBackend.LOCAL
     local_storage_path: str = ".data/objects"
-    s3_endpoint_url: str | None = None  # e.g. http://minio:9000; None = AWS default
+    s3_endpoint_url: str | None = None  # e.g. http://object-storage:8333; None = AWS default
     s3_region: str = "us-east-1"
     s3_bucket: str = "ingestion-originals"
     s3_access_key_id: SecretStr | None = None
     s3_secret_access_key: SecretStr | None = None
+    s3_server_side_encryption: str | None = None  # e.g. AES256 or aws:kms
 
     # --- Upload limits ---
     max_upload_bytes: int = Field(default=50 * 1024 * 1024, ge=1)
@@ -68,6 +69,20 @@ class Settings(BaseSettings):
     zip_max_entries: int = Field(default=10_000, ge=1)
     zip_max_uncompressed_bytes: int = Field(default=250 * 1024 * 1024, ge=1)
     zip_max_compression_ratio: int = Field(default=100, ge=1)
+
+    # --- Job queue and worker ---
+    broker_url: SecretStr = SecretStr("redis://localhost:6379/0")
+    broker_filesystem_dir: str = ".data/broker"  # only for filesystem:// (tests)
+    task_soft_time_limit_s: int = Field(default=300, ge=1)
+    task_hard_time_limit_s: int = Field(default=360, ge=2)
+    worker_max_tasks_per_child: int = Field(default=50, ge=1)
+    worker_max_memory_per_child_kb: int = Field(default=4_000_000, ge=100_000)
+    max_auto_retries: int = Field(default=3, ge=0, le=10)
+    max_manual_retries: int = Field(default=5, ge=0, le=50)
+    retry_backoff_base_s: float = Field(default=5, ge=0)
+    retry_backoff_max_s: float = Field(default=120, ge=0)
+    stale_queued_after_s: int = Field(default=900, ge=1)
+    recovery_interval_s: int = Field(default=300, ge=1)
 
     # Comma-separated origins allowed to call the API from a browser (the portal).
     cors_allowed_origins: str = "http://localhost:5173"

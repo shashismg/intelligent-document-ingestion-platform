@@ -4,9 +4,10 @@ from typing import Annotated
 from fastapi import APIRouter, File, Query, Request, UploadFile, status
 
 from app.api.deps import CurrentPrincipal, DbSession
+from app.api.jobs import job_out
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.models import Document, IngestionJob
+from app.models import Document
 from app.models.enums import ProcessingStatus
 from app.schemas.documents import (
     DocumentDetail,
@@ -14,13 +15,13 @@ from app.schemas.documents import (
     DocumentSummary,
     ErrorInfo,
     JobOut,
-    StageEventOut,
     UploadItemResult,
     UploadPolicy,
     UploadResponse,
 )
 from app.services.detection.formats import EXTENSIONS, DocumentFormat
 from app.services.ingestion import documents as repo
+from app.services.ingestion import lifecycle
 from app.services.ingestion.upload import handle_upload
 from app.services.storage import ObjectStorage
 
@@ -87,6 +88,7 @@ def upload_documents(
         r = handle_upload(
             session,
             storage,
+            request.app.state.queue,
             settings,
             principal,
             raw_filename=upload.filename,
@@ -128,32 +130,9 @@ def list_documents(
     )
 
 
-def _job_out(session: DbSession, job: IngestionJob) -> JobOut:
-    return JobOut(
-        id=job.id,
-        status=ProcessingStatus(job.status),
-        current_stage=job.current_stage,
-        attempt=job.attempt,
-        retry_count=job.retry_count,
-        retryable=job.retryable,
-        created_at=job.created_at,
-        started_at=job.started_at,
-        completed_at=job.completed_at,
-        stages=[
-            StageEventOut(
-                status=ProcessingStatus(e.to_status),
-                occurred_at=e.occurred_at,
-                duration_ms=e.duration_ms,
-                attempt=e.attempt,
-            )
-            for e in repo.get_stage_events(session, job)
-        ],
-    )
-
-
 @router.get("/documents/{document_id}", response_model=DocumentDetail)
 def get_document(
-    document_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
+    request: Request, document_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
 ) -> DocumentDetail:
     doc = repo.get_document(session, principal, document_id)
     job = repo.get_job_for_document(session, doc)
@@ -171,5 +150,30 @@ def get_document(
         embedding_model=doc.embedding_model,
         extraction_summary=doc.extraction_summary,
         chunk_count=doc.chunk_count,
-        job=_job_out(session, job) if job else None,
+        job=job_out(session, job, request.app.state.settings) if job else None,
     )
+
+
+@router.post(
+    "/documents/{document_id}/retry",
+    response_model=JobOut,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def retry_document(
+    request: Request, document_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
+) -> JobOut:
+    """Queue a failed or cancelled document again. 409 if the failure is permanent."""
+    settings: Settings = request.app.state.settings
+    job = lifecycle.retry_document(
+        session, request.app.state.queue, settings, principal, document_id
+    )
+    return job_out(session, job, settings)
+
+
+@router.post("/documents/{document_id}/cancel", response_model=JobOut)
+def cancel_document(
+    request: Request, document_id: uuid.UUID, principal: CurrentPrincipal, session: DbSession
+) -> JobOut:
+    """Stop a document that is waiting or being processed."""
+    job = lifecycle.cancel_document(session, principal, document_id)
+    return job_out(session, job, request.app.state.settings)

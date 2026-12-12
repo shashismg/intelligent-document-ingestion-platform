@@ -1,9 +1,9 @@
 import uuid
-from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from app.core.time import UtcDatetime
 from app.models.enums import ProcessingStatus
 
 # Processing stages in order, for clients that render a stage tracker.
@@ -33,8 +33,8 @@ class DocumentSummary(BaseModel):
     detected_format: str | None
     status: ProcessingStatus
     uploaded_by: uuid.UUID
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
     error: ErrorInfo | None = None
 
 
@@ -47,21 +47,27 @@ class DocumentListResponse(BaseModel):
 
 class StageEventOut(BaseModel):
     status: ProcessingStatus
-    occurred_at: datetime
+    occurred_at: UtcDatetime
     duration_ms: int | None
     attempt: int
+    details: dict[str, Any] | None = None
 
 
 class JobOut(BaseModel):
     id: uuid.UUID
+    document_id: uuid.UUID
     status: ProcessingStatus
     current_stage: str | None
     attempt: int
     retry_count: int
+    manual_retry_count: int
     retryable: bool
-    created_at: datetime
-    started_at: datetime | None
-    completed_at: datetime | None
+    can_retry: bool
+    can_cancel: bool
+    error: ErrorInfo | None = None
+    created_at: UtcDatetime
+    started_at: UtcDatetime | None
+    completed_at: UtcDatetime | None
     stages: list[StageEventOut]
 
 

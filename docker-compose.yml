@@ -1,5 +1,5 @@
 # Local development stack. Not a production deployment.
-# Services are bound to 127.0.0.1 only. The Celery worker is added in Milestone 5.
+# Services are bound to 127.0.0.1 only.
 name: ingestion
 
 x-backend-env: &backend-env
@@ -10,11 +10,12 @@ x-backend-env: &backend-env
   CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:8080}
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set in .env}
   ACCESS_TOKEN_TTL_MINUTES: ${ACCESS_TOKEN_TTL_MINUTES:-30}
+  BROKER_URL: redis://redis:6379/0
   STORAGE_BACKEND: s3
-  S3_ENDPOINT_URL: http://minio:9000
+  S3_ENDPOINT_URL: http://object-storage:8333
   S3_BUCKET: ${S3_BUCKET:-ingestion-originals}
-  S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?set in .env}
-  S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?set in .env}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set in .env}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set in .env}
   MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-52428800}
   MAX_FILES_PER_UPLOAD: ${MAX_FILES_PER_UPLOAD:-10}
 
@@ -47,25 +48,26 @@ services:
       retries: 20
 
   qdrant:
-    image: qdrant/qdrant:v1.13.6
+    image: qdrant/qdrant:v1.20.3
     ports: ["127.0.0.1:6333:6333"]
     volumes: [qdrantdata:/qdrant/storage]
 
-  # MinIO stopped publishing community images in late 2025; this is the last pinned
-  # release. Local development only. Production uses S3 or another maintained S3 service.
-  minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: ["server", "/data", "--console-address", ":9001"]
+  # S3-compatible object storage for local development (Apache-2.0, maintained).
+  # MinIO is not used: its community images are no longer on Docker Hub (ADR-0007).
+  object-storage:
+    image: chrislusf/seaweedfs:4.57
+    command: ["server", "-s3"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set in .env}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set in .env}
-    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
-    volumes: [miniodata:/data]
+      # Becomes the only S3 identity; anonymous access is refused.
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set in .env}
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: [objectdata:/data]
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8333/healthz"]
       interval: 5s
       timeout: 3s
-      retries: 20
+      retries: 30
 
   # One-shot: apply migrations and create the private bucket.
   migrate:
@@ -74,7 +76,7 @@ services:
     command: ["sh", "-c", "alembic upgrade head && python -m app.cli init-storage"]
     depends_on:
       postgres: {condition: service_healthy}
-      minio: {condition: service_healthy}
+      object-storage: {condition: service_healthy}
     restart: "no"
 
   api:
@@ -85,7 +87,27 @@ services:
       migrate: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
       qdrant: {condition: service_started}
-      minio: {condition: service_healthy}
+      object-storage: {condition: service_healthy}
+
+  # Background processing. --beat also runs the stale-job recovery schedule, so keep
+  # exactly one worker with --beat when scaling out.
+  worker:
+    build: {context: ./backend, target: worker}
+    environment: *backend-env
+    command: ["celery", "-A", "app.workers.main", "worker", "--beat",
+              "--schedule", "/tmp/celerybeat-schedule", "--concurrency", "${WORKER_CONCURRENCY:-1}"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_started}
+      object-storage: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.main inspect ping -d celery@$$HOSTNAME -t 5"]
+      interval: 60s
+      timeout: 30s
+      start_period: 60s
+      retries: 3
+    stop_grace_period: 2m
 
   frontend:
     build: {context: ./frontend}
@@ -96,4 +118,4 @@ volumes:
   pgdata:
   redisdata:
   qdrantdata:
-  miniodata:
+  objectdata:

@@ -37,7 +37,7 @@ def test_upload_accepts_and_records(
     resp = upload(client, acme, TXT)
     assert resp.status_code == 202
     (result,) = resp.json()["results"]
-    assert result["outcome"] == "accepted" and result["status"] == "uploaded"
+    assert result["outcome"] == "accepted" and result["status"] == "queued"
 
     doc = db.get(Document, uuid.UUID(result["document_id"]))
     assert doc is not None
@@ -62,8 +62,8 @@ def test_list_and_detail(client: TestClient, acme: dict[str, str]) -> None:
     assert listing["total"] == 1 and listing["items"][0]["id"] == doc_id
     detail = client.get(f"/api/v1/documents/{doc_id}", headers=acme).json()
     assert detail["filename"] == "notes.txt"
-    assert detail["job"]["status"] == "uploaded"
-    assert [s["status"] for s in detail["job"]["stages"]] == ["uploaded"]
+    assert detail["job"]["status"] == "queued"
+    assert [s["status"] for s in detail["job"]["stages"]] == ["uploaded", "queued"]
     assert detail["pipeline_stages"][0] == "uploaded"
     assert detail["pipeline_stages"][-1] == "completed"
 
