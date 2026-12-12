@@ -8,6 +8,11 @@ MESSAGES: dict[str, str] = {
     "CORRUPT_FILE": "The file is damaged or could not be read.",
     "ENCRYPTED_DOCUMENT": "The document is password-protected. Remove the password and "
     "upload it again.",
+    "UNSUPPORTED_FORMAT": "This file type is not supported.",
+    "EXTRACTION_FAILED": "The content of the document could not be read.",
+    "NO_EXTRACTABLE_TEXT": "No text was found in the document.",
+    "OCR_UNAVAILABLE": "This is a scanned document, and text recognition (OCR) is not "
+    "available on this server.",
     "STORED_FILE_MISSING": "The stored file could not be found. Delete the document and "
     "upload it again.",
     "CHECKSUM_MISMATCH": "The stored file does not match the upload. Delete the document and "

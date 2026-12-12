@@ -92,8 +92,18 @@ services:
   # Background processing. --beat also runs the stale-job recovery schedule, so keep
   # exactly one worker with --beat when scaling out.
   worker:
-    build: {context: ./backend, target: worker}
-    environment: *backend-env
+    build:
+      context: ./backend
+      target: worker
+      args: {OCR_LANGUAGES: "${OCR_LANGUAGES:-eng}"}
+    environment:
+      <<: *backend-env
+      OCR_LANGUAGES: ${OCR_LANGUAGES:-eng}
+      OCR_ENABLED: ${OCR_ENABLED:-true}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-500}
+      MAX_OCR_PAGES: ${MAX_OCR_PAGES:-50}
+      MAX_TABLE_CELLS: ${MAX_TABLE_CELLS:-200000}
+      XLSX_INCLUDE_HIDDEN_SHEETS: ${XLSX_INCLUDE_HIDDEN_SHEETS:-false}
     command: ["celery", "-A", "app.workers.main", "worker", "--beat",
               "--schedule", "/tmp/celerybeat-schedule", "--concurrency", "${WORKER_CONCURRENCY:-1}"]
     depends_on:

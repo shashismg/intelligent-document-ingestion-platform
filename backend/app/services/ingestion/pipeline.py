@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models.enums import ProcessingStatus
 from app.services.detection.formats import DocumentFormat
+from app.services.extraction.models import NormalizedDocument
 
 
 @dataclass
@@ -31,6 +32,7 @@ class PipelineContext:
     workdir: Path
     local_path: Path | None = None
     detection_details: dict[str, str | int] = field(default_factory=dict)
+    document: NormalizedDocument | None = None
 
 
 @dataclass(frozen=True)

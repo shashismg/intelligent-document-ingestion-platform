@@ -6,3 +6,5 @@
 tests
 .env
 *.db
+models_cache
+.data
