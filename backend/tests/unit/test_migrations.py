@@ -40,5 +40,7 @@ def test_offline_upgrade_creates_every_model_table(monkeypatch: pytest.MonkeyPat
     sql = buf.getvalue()
     for table in Base.metadata.tables:
         assert f"CREATE TABLE {table} " in sql, table
+    for column in ("extractor_reason", "embedding_reason"):
+        assert f"ALTER TABLE documents ADD COLUMN {column} " in sql
     assert "JSONB" in sql
     assert "uq_documents_tenant_uploader_checksum" in sql

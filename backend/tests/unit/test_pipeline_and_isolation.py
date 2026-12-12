@@ -112,21 +112,33 @@ def test_upload_to_indexed(
 
 @pytest.mark.docling
 @pytest.mark.parametrize(
-    "name,strategy,expected",
+    "name,strategy,expected,why_extractor,why_chunking",
     [
-        ("annual-report.pdf", None, "Annual Sales Report"),
-        ("scanned-delivery-note.pdf", "layout_ocr", "DELIVERY NOTE"),
-        ("travel-policy.docx", "section", "Category: Meals | Daily limit: 60"),
-        ("project-kickoff.pptx", "slide", "accessibility audit"),
-        ("department-budget.xlsx", "table_rows", "Sheet: "),
-        ("product-inventory.csv", "table_rows", " | "),
-        ("employee-handbook.md", "section", ">"),
-        ("meeting-notes.txt", "recursive_text", "eeting"),
+        ("annual-report.pdf", None, "Annual Sales Report", "OCR) was not needed", "headings"),
+        (
+            "scanned-delivery-note.pdf",
+            "layout_ocr",
+            "DELIVERY NOTE",
+            "All pages are scanned images",
+            "100% of the text was recognised",
+        ),
+        (
+            "travel-policy.docx",
+            "section",
+            "Category: Meals | Daily limit: 60",
+            "Word document",
+            "4 headings",
+        ),
+        ("project-kickoff.pptx", "slide", "accessibility audit", "presentation", "one idea"),
+        ("department-budget.xlsx", "table_rows", "Sheet: ", "Excel workbook", "table row"),
+        ("product-inventory.csv", "table_rows", " | ", "CSV file", "table row"),
+        ("employee-handbook.md", "section", ">", "Markdown", "headings"),
+        ("meeting-notes.txt", "recursive_text", "eeting", "plain text", "no headings"),
     ],
 )
 def test_every_sample_document_is_indexed(
     client: TestClient, people: dict[str, Headers], upload: Any, process: Process,
-    name: str, strategy: str | None, expected: str,
+    name: str, strategy: str | None, expected: str, why_extractor: str, why_chunking: str,
 ) -> None:  # fmt: skip
     from pathlib import Path
 
@@ -138,6 +150,9 @@ def test_every_sample_document_is_indexed(
     assert process() == [RunOutcome.COMPLETED], detail(client, people["alice"], doc_id)["error"]
     body = detail(client, people["alice"], doc_id)
     assert strategy is None or body["chunking_strategy"] == strategy
+    assert why_extractor in body["extractor_reason"]
+    assert why_chunking in body["chunking_decision"]["reason"]
+    assert body["embedding_reason"]
     page = client.get(f"{API}/documents/{doc_id}/chunks?limit=100", headers=people["alice"]).json()
     assert expected in "\n".join(c["text"] for c in page["items"])
 

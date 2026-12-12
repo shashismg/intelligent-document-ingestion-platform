@@ -185,11 +185,13 @@ export interface DocumentDetail extends DocumentSummary {
   checksum_sha256: string
   extractor_name: string | null
   extractor_version: string | null
+  extractor_reason: string | null
   chunking_strategy: string | null
   chunking_policy_version: string | null
   chunking_decision: ChunkingDecision | null
   embedding_provider: string | null
   embedding_model: string | null
+  embedding_reason: string | null
   extraction_summary: ExtractionSummary | null
   chunk_count: number | null
   job: Job | null

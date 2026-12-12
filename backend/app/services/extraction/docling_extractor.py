@@ -60,6 +60,34 @@ class _PdfProfile:
     scanned_pages: list[int] = field(default_factory=list)
 
 
+def _reason(fmt: DocumentFormat, profile: _PdfProfile | None, *, ocr: bool) -> str:
+    if fmt == DocumentFormat.DOCX:
+        return (
+            "This is a Word document. Docling reads its headings, lists and tables as "
+            "structure, not just as running text."
+        )
+    if fmt == DocumentFormat.PPTX or profile is None:
+        return (
+            "This is a presentation. Docling keeps every slide separate, together with its "
+            "title, tables and speaker notes."
+        )
+    layout = (
+        "A PDF stores positions on a page, not structure. Docling's layout models recover "
+        "headings, reading order and tables."
+    )
+    scanned, total = len(profile.scanned_pages), profile.page_count
+    if scanned == 0:
+        return f"{layout} Every page has usable text, so text recognition (OCR) was not needed."
+    if not ocr:
+        return f"{layout} {scanned} of {total} pages are scans, but OCR was not available for them."
+    if scanned == total:
+        return f"{layout} All pages are scanned images, so the text was read with Tesseract OCR."
+    return (
+        f"{layout} {scanned} of {total} pages are scanned images and were read with Tesseract "
+        "OCR. The other pages already contain text."
+    )
+
+
 class DoclingExtractor:
     name = "docling"
     version = version("docling")
@@ -307,6 +335,7 @@ class DoclingExtractor:
             format=source.format,
             extractor_name=self.name,
             extractor_version=self.version,
+            extractor_reason=_reason(source.format, profile, ocr=bool(used_ocr)),
             elements=builder.elements,
             warnings=warnings,
             stats=DocumentStats(

@@ -182,7 +182,12 @@ def test_embedding_is_batched_and_ordered(tmp_path: Path, embedder: FakeEmbedder
     assert embedder.calls == [4, 4, 2]
     assert ctx.vectors[9] == embedder.embed(["text 9"])[0]
     assert result.metrics["batches"] == 3 and result.metrics["vectors"] == 10
-    assert result.document_fields == {"embedding_provider": "fake", "embedding_model": "test/fake"}
+    fields = result.document_fields
+    assert (fields["embedding_provider"], fields["embedding_model"]) == ("fake", "test/fake")
+    # The reason must not suggest that the model was picked for this document.
+    assert fields["embedding_reason"].startswith("All documents use the same configured model")
+    assert "up to 510 tokens" in fields["embedding_reason"]
+    assert "longest chunk here has 2" in fields["embedding_reason"]
 
 
 @pytest.mark.parametrize(
@@ -273,6 +278,7 @@ def test_real_model_finds_related_text(vector_store: QdrantVectorStore) -> None:
         pytest.skip("models missing (run: python -m app.fetch_models)")
     provider = build_embedding_provider(Settings(embedding_cache_path=str(MODELS)))
     assert provider.space.dimension == 384
+    assert "67 MB" in provider.about and "English" in provider.about
     counter = provider.token_counter()
     assert counter.max_tokens == 510
     assert counter.count_many(["hello " * 900]) == [900]  # not truncated

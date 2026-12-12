@@ -28,6 +28,7 @@ class EmbeddingSpace:
 class EmbeddingProvider(Protocol):
     space: EmbeddingSpace
     batch_size: int
+    about: str  # why this model is suitable, for the processing summary
 
     def token_counter(self) -> TokenCounter: ...
 

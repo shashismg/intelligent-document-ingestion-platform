@@ -22,6 +22,26 @@ const ELEMENT_LABELS: Record<string, string> = {
 
 const notYet = <span className="muted">Not available yet</span>
 
+interface ChoiceProps {
+  step: string
+  name: string | null | undefined
+  note: string | null | undefined
+  why: string | null | undefined
+}
+
+function Choice({ step, name, note, why }: ChoiceProps) {
+  return (
+    <tr>
+      <th scope="row">{step}</th>
+      <td>
+        {name ?? notYet}
+        {name && note && <div className="muted small">{note}</div>}
+      </td>
+      <td>{name && (why ?? <span className="muted">Not recorded. The document was processed by an earlier version.</span>)}</td>
+    </tr>
+  )
+}
+
 function place(w: ExtractionWarning): string {
   if (w.page) return ` (page ${w.page})`
   if (w.slide) return ` (slide ${w.slide})`
@@ -41,10 +61,33 @@ export function ProcessingSummary({ doc }: { doc: DocumentDetail }) {
   return (
     <section className="card" aria-labelledby="summary-heading">
       <h3 id="summary-heading">Processing summary</h3>
+      <div className="table-wrap">
+        <table className="choices">
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <th scope="col">Choice</th>
+              <th scope="col">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <Choice step="Extractor" name={doc.extractor_name} note={doc.extractor_version} why={doc.extractor_reason} />
+            <Choice
+              step="Chunking strategy"
+              name={decision && (POLICY_LABELS[decision.policy] ?? decision.policy)}
+              note={decision && `${decision.policy}, policy version ${doc.chunking_policy_version}`}
+              why={decision?.reason}
+            />
+            <Choice
+              step="Embedding model"
+              name={doc.embedding_model}
+              note={doc.embedding_provider}
+              why={doc.embedding_reason}
+            />
+          </tbody>
+        </table>
+      </div>
       <dl className="fields">
-        <Field label="Extractor">
-          {doc.extractor_name ? `${doc.extractor_name} ${doc.extractor_version ?? ''}` : notYet}
-        </Field>
         {x && (
           <>
             <Field label="Content">
@@ -63,23 +106,7 @@ export function ProcessingSummary({ doc }: { doc: DocumentDetail }) {
             )}
           </>
         )}
-        <Field label="Chunking">
-          {decision ? (
-            <>
-              {POLICY_LABELS[decision.policy] ?? decision.policy}{' '}
-              <span className="muted small">
-                {decision.policy}, policy version {doc.chunking_policy_version}
-              </span>
-              <div className="muted small">{decision.reason}</div>
-            </>
-          ) : (
-            notYet
-          )}
-        </Field>
         <Field label="Chunks">{doc.chunk_count ?? notYet}</Field>
-        <Field label="Embedding model">
-          {doc.embedding_model ? `${doc.embedding_model} (${doc.embedding_provider})` : notYet}
-        </Field>
       </dl>
       {x && x.warning_count > 0 && (
         <div className="alert alert-info">

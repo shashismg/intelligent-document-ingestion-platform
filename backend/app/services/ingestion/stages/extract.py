@@ -63,6 +63,7 @@ class ExtractStage:
             document_fields={
                 "extractor_name": doc.extractor_name,
                 "extractor_version": doc.extractor_version,
+                "extractor_reason": doc.extractor_reason or None,
                 "extraction_summary": summarize(doc),
             },
         )

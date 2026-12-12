@@ -77,11 +77,13 @@ class DocumentDetail(DocumentSummary):
     checksum_sha256: str
     extractor_name: str | None
     extractor_version: str | None
+    extractor_reason: str | None
     chunking_strategy: str | None
     chunking_policy_version: str | None
     chunking_decision: dict[str, Any] | None
     embedding_provider: str | None
     embedding_model: str | None
+    embedding_reason: str | None
     extraction_summary: dict[str, Any] | None
     chunk_count: int | None
     job: JobOut | None
