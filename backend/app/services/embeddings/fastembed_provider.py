@@ -17,7 +17,10 @@ def _about(model: str) -> str:
     )
     size = info.get("size_in_GB")
     download = f" ({size * 1000:.0f} MB)" if size else ""
-    text = f"The model{download} runs on this server, so no document text is sent to an outside service."
+    text = (
+        f"The model{download} runs on this server, so no document text is sent to an outside "
+        "service."
+    )
     if "English" in info.get("description", ""):
         text += " It is made for English text."
     return text
